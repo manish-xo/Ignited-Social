@@ -138,7 +138,7 @@ function Stepper({
 export default function GrowthResults() {
   const [selected, setSelected] = useState(0);
   const { niche, customer } = ACCOUNTS[selected];
-  const { label, rounded, approximate } = growth(customer);
+  const { label } = growth(customer);
 
   const total = ACCOUNTS.length;
   const onNext = () => setSelected((i) => (i + 1) % total);
@@ -215,15 +215,6 @@ export default function GrowthResults() {
             View @{customer.handle} on Instagram
             <ArrowUpRight size={15} aria-hidden />
           </a>
-          {rounded && (
-            <p className="mt-6 text-xs text-muted">
-              Counts as Instagram shows them, which rounds anything over
-              10,000
-              {approximate
-                ? ", so the followers gained is approximate."
-                : "."}
-            </p>
-          )}
         </div>
       </div>
 

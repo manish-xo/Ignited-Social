@@ -3,7 +3,7 @@ import type { NicheId } from "./data";
 /**
  * Real customer accounts for "The growth, up close". The counts are copied
  * exactly as Instagram showed them in the before and after screenshots stored
- * in public/Before&After/Better quality/ (Instagram rounds anything over 10,000).
+ * in public/Before&After/2026-11-30/ (Instagram rounds anything over 10,000).
  * The first account in each niche is the one featured in
  * Ignited_Sections_5_6_Option_2; the others follow it.
  */
@@ -35,8 +35,8 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "james_bosley_studio",
       gained: 9016,
       verified: false,
-      before: "5,786",
-      after: "14.8K",
+      before: "5,764",
+      after: "14.7K",
       quote:
         "The ideas fitted my work: the studio, the design process, and how the clothes look on a model. I already had footage I could start using.",
     },
@@ -72,7 +72,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "coach.b_chro",
       verified: true,
       before: "2,725",
-      after: "7,411",
+      after: "7,400",
       quote:
         "The examples gave me something concrete to work from: motherhood stories, nutrition tips and ways to make my Reels easier to follow. That was really helpful for planning my content.",
     },
@@ -98,7 +98,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "thedenverstylist",
       gained: 7728,
       verified: true,
-      before: "9,067",
+      before: "9,063",
       after: "16.7K",
       quote:
         "Unreal growth on my salon account. I’ve loved working with you guys. I added another account.",
@@ -115,7 +115,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "majesticpoolsbarrie",
       verified: false,
       before: "4,112",
-      after: "8,009",
+      after: "7,998",
       quote:
         "I appreciated having the outreach managed for me. I could focus the brief on Ontario builders and landscapers, and get practical feedback on how we showed our projects.",
     },
@@ -123,7 +123,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "mrhudsonexplores",
       verified: true,
       before: "47.5K",
-      after: "53.2K",
+      after: "53.1K",
       quote:
         "The itinerary ideas fitted the kind of trips we sell. I could start with hotel-partner videos and build towards filming more of our own trips.",
     },
@@ -133,7 +133,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "thestationchef_",
       gained: 7268,
       verified: false,
-      before: "3,920",
+      before: "3,903",
       after: "11.1K",
       quote:
         "Really happy with the growth. The content feedback was specific to our recipes, even where to put the subtitles so they wouldn’t cover the food.",
@@ -148,8 +148,8 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
     },
     {
       handle: "madsteex",
-      verified: true,
-      before: "10.7K",
+      verified: false,
+      before: "10.8K",
       after: "16K",
       quote:
         "I wanted people who were interested in guitar and studio gear. Most of the new followers felt like the right audience, and I was happy with that.",
@@ -158,7 +158,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "iambergababy",
       verified: false,
       before: "3,270",
-      after: "8,210",
+      after: "8,260",
       quote:
         "The feedback was specific to my cooking videos: lower the music, move the subtitles and make the dish clear on the cover. I knew what to work on next.",
     },
@@ -168,7 +168,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "bluemagairsoft",
       verified: false,
       before: "6,958",
-      after: "8,988",
+      after: "8,985",
       quote:
         "We’d been stuck at roughly 4,000 followers for a long time. Seeing the audience grow was great. Seeing more people come through to the website was even better.",
     },
@@ -183,8 +183,8 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
     {
       handle: "favoritebikesofficial",
       verified: false,
-      before: "5,788",
-      after: "13.2K",
+      before: "5,743",
+      after: "13.1K",
       quote:
         "We wanted people already interested in e-bikes. Tulsi worked with competitor audiences and suggested showing the features, assembly and riding experience, giving us more to explain than a product photo.",
     },
@@ -192,7 +192,7 @@ export const RESULTS: Record<NicheId, CustomerResult[]> = {
       handle: "toddbracher",
       verified: true,
       before: "7,783",
-      after: "16.1K",
+      after: "16.2K",
       quote:
         "I wanted people to understand how I see design, without making the page feel like a sales pitch. Rahul’s suggestions gave me ways to introduce the work and my perspective.",
     },

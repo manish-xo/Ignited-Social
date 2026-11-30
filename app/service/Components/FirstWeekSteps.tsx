@@ -216,7 +216,7 @@ function AuditMockup() {
     {
       label: "Positioning",
       score: 71,
-      tone: "bg-sky-500",
+      tone: "bg-emerald-500",
       note: "Sharpen bio",
     },
   ];
@@ -345,7 +345,7 @@ const STEPS: Step[] = [
     mockup: <DashboardMockup />,
   },
   {
-    title: "Get a clear starting point.",
+    title: "Get tailored advice.",
     body: (
       <p>
         In your first week, you get an account audit and practical
@@ -642,10 +642,6 @@ export default function FirstWeekSteps() {
             ))}
           </div>
         </div>
-        <figcaption className="mt-3 text-xs leading-snug text-ink">
-          See your account activity, performance and follower growth in one
-          place. Ask your manager about any of it.
-        </figcaption>
       </figure>
     </div>
   );

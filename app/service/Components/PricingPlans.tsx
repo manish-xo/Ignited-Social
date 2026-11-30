@@ -26,8 +26,6 @@ interface PlanCard {
   featured?: boolean;
 }
 
-const SUPPORT_NOTE = "Support via email, phone, or video call";
-
 // Price + name come from lib/plans.ts (same source as signup/payment), so the
 // page can never show a different price from checkout.
 const PLANS: PlanCard[] = [
@@ -36,7 +34,7 @@ const PLANS: PlanCard[] = [
     tagline: "For accounts ready to build steady, sustainable momentum.",
     followers: "150–500+ followers",
     features: [
-      { text: "Your personal Brand Manager.", note: SUPPORT_NOTE },
+      { text: "Your personal Brand Manager." },
       { text: "Consistent, daily outreach." },
       { text: "Core audience targeting." },
       { text: "Tailored content plan." },
@@ -48,7 +46,7 @@ const PLANS: PlanCard[] = [
     followers: "250–800+ followers",
     featured: true,
     features: [
-      { text: "Your own Senior Brand Manager.", note: SUPPORT_NOTE },
+      { text: "Your own Senior Brand Manager." },
       { text: "Accelerated, higher-volume outreach." },
       { text: "Advanced audience targeting." },
       { text: "Tailored content plan + weekly reviews." },
@@ -59,7 +57,7 @@ const PLANS: PlanCard[] = [
 
 const TRACK_RECORD = [
   { value: "90%", label: "month-over-month customer retention" },
-  { value: "20,000", label: "accounts managed since 2016" },
+  { value: "20,000+", label: "accounts managed since 2019" },
 ];
 
 export default function PricingPlans() {

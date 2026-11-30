@@ -128,10 +128,10 @@ const Footer = () => {
               your Instagram, no bots, ever.
             </p>
             <a
-              href="mailto:support@ignitedsocial.com"
+              href="mailto:hello@ignited.social"
               className="group mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink"
             >
-              support@ignitedsocial.com
+              hello@ignited.social
               <ArrowUpRight
                 size={15}
                 className="text-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
@@ -172,10 +172,7 @@ const Footer = () => {
             <p>
               © {new Date().getFullYear()} Ignited Social. All rights reserved.
             </p>
-            <p>
-              No bots. No fake followers. 30-day money-back guarantee on every
-              plan.
-            </p>
+            <p>Not affiliated with or endorsed by Meta or Instagram.</p>
           </div>
 
           <div className="flex items-center gap-2">

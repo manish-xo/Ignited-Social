@@ -13,7 +13,8 @@ const Faq = () => {
         <div className="eyebrow mb-3 flex items-center justify-center">
           <CornerFrame className="bg-action-tint-bg">
             <p className="font-mono text-[0.6em] uppercase sm:text-xs">
-              a few honest answers
+              {/* the eyebrow is uppercase; keep the "s" small so it reads FAQs */}
+              FAQ<span className="lowercase">s</span>
             </p>
           </CornerFrame>
         </div>
@@ -38,6 +39,16 @@ const Faq = () => {
         </Heading>
 
         <FaqAccordion />
+
+        <p className="mt-10 text-center text-sm text-secondary sm:text-base">
+          Still got questions?{" "}
+          <a
+            href="mailto:hello@ignited.social"
+            className="rounded-sm font-semibold text-action underline underline-offset-4 transition-colors hover:text-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action"
+          >
+            Ask us
+          </a>
+        </p>
       </div>
     </section>
   );

@@ -178,7 +178,7 @@ export default function FinalCta() {
           data-cta-reveal
           className="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base"
         >
-          Grow with a Brand Manager in your corner.
+          Grow with an Instagram expert in your corner.
         </p>
 
         <div
@@ -195,8 +195,8 @@ export default function FinalCta() {
             </span>
           </Link>
           <p className="text-xs text-white/70 sm:text-sm">
-            About 10 mins to get started <span className="mx-1">·</span> 7 days
-            free <span className="mx-1">·</span> Cancel anytime
+            About 10 mins to get started <span className="mx-1">·</span> 7 day
+            free trial <span className="mx-1">·</span> Cancel anytime
           </p>
         </div>
       </div>

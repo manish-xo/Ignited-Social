@@ -1,5 +1,5 @@
 // Contact details used by the dashboard buttons. One place to change them.
-export const SUPPORT_EMAIL = "support@ignitedsocial.com";
+export const SUPPORT_EMAIL = "hello@ignited.social";
 
 export function supportMailto(subject: string, body?: string) {
   const params = new URLSearchParams({ subject });
