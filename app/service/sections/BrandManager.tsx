@@ -57,8 +57,7 @@ const BrandManager = () => {
 
         <p className="mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed text-secondary sm:text-base">
           Think of your Brand Manager as part of your team. A person who
-          understands what you’re building, and your why. Then helps you decide
-          what’s worth your time and what to work on next.
+          understands what you’re building, and your why.
         </p>
 
         {/* Brand Manager card (left, sticks while scrolling on desktop) +

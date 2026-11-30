@@ -60,7 +60,7 @@ export const NICHES: Niche[] = [
     id: "coaches",
     label: "Coaches & educators",
     headline: "Reach more people who want to learn what you teach.",
-    body: "The people you help have questions, goals and interests in common. We look at the topics and educators they already follow starting point for your outreach.",
+    body: "The people you help have questions, goals and interests in common. We look at the topics and educators they already follow. And use it as a starting point for your outreach.",
     bullets: [
       "Reach people interested in what you teach",
       "Shape the outreach around who you help",
@@ -81,7 +81,7 @@ export const NICHES: Niche[] = [
     id: "local",
     label: "Local businesses",
     headline: "Be discovered by more people nearby.",
-    body: "Your business serves a particular place. Your audience should reflect that. We focus the outreach on your area and interests connected to what you offer.",
+    body: "Your business serves an area. Your audience should reflect that. We focus the outreach on your area and interests connected to what you offer.",
     bullets: [
       "Focus on people in your area",
       "Connect through interests that fit your business",
@@ -131,7 +131,7 @@ export const NICHES: Niche[] = [
     bullets: [
       "Focus on countries you ship to",
       "Reach people interested in products like yours",
-      "Keep your time for your business",
+      "Protect your time for your business.",
     ],
     example: "For a handmade lighting brand",
     search: "ceramic lighting",

@@ -103,7 +103,7 @@ const ITEMS: ServiceItem[] = [
   },
   {
     eyebrow: "3. Business · With you on Scale",
-    title: "We help you enhance your follower→customer journey.",
+    title: "We help enhance your follower→customer journey.",
     description:
       "To make it easier for interested followers to enquire, book or buy. We review your offer, landing page & conversion sequence. All the steps someone takes from visiting your profile to becoming your customer. And help you decide what to change.",
     toggleLabel: "What we look at",

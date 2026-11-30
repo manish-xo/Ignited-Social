@@ -339,7 +339,7 @@ const STEPS: Step[] = [
     body: (
       <p>
         They get to know your account, find people likely to care about your
-        work and begin the daily outreach that brings them to your profile.
+        work and begin the daily outreach that brings you new followers.
       </p>
     ),
     mockup: <DashboardMockup />,

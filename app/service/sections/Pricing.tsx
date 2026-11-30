@@ -10,7 +10,7 @@ const Pricing = () => {
         <div className="eyebrow mb-3 flex items-center justify-center">
           <CornerFrame className="bg-action-tint-bg">
             <p className="font-mono text-[0.6em] uppercase sm:text-xs">
-              find your plan
+              Pricing
             </p>
           </CornerFrame>
         </div>

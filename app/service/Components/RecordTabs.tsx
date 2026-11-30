@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Quote } from "lucide-react";
 import DotPattern from "@/components/ui/DotPattern";
+import ProofVisual, { type ProofVisualKind } from "./RecordProof";
 
 // ─── Content ────────────────────────────────────────────────────────────────
 // Each tab: one featured story (left) with a proof image (right), plus two
@@ -23,6 +24,8 @@ interface RecordTab {
   featured: Story;
   proof: {
     image?: string;
+    /** Stand-in drawn in code, shown until `image` is set. */
+    visual: ProofVisualKind;
     placeholderTitle: string;
     placeholderText: string;
     /** Alt text for the image; not shown on the page. */
@@ -42,6 +45,7 @@ const TABS: RecordTab[] = [
       date: "31 July 2024",
     },
     proof: {
+      visual: "business-chat",
       placeholderTitle: "The customer’s message",
       placeholderText: "The conversation this result comes from.",
       caption: "Business and Instagram referrals reported by this customer",
@@ -71,6 +75,7 @@ const TABS: RecordTab[] = [
       date: "14 June 2024",
     },
     proof: {
+      visual: "follower-growth",
       placeholderTitle: "Follower insights",
       placeholderText: "The account’s follower growth for the period.",
       caption: "150 new followers, as reported in the customer’s message.",
@@ -100,6 +105,7 @@ const TABS: RecordTab[] = [
       date: "11 April 2026",
     },
     proof: {
+      visual: "audience",
       placeholderTitle: "Instagram follower growth",
       placeholderText: "This account’s insights across the same 20 days.",
       caption: "A customer describing the relevance of their new audience.",
@@ -129,6 +135,7 @@ const TABS: RecordTab[] = [
       date: "5 March 2024",
     },
     proof: {
+      visual: "post-insights",
       placeholderTitle: "The post and its insights",
       placeholderText: "The matching post, view count and time window.",
       caption:
@@ -159,6 +166,7 @@ const TABS: RecordTab[] = [
       date: "8 September 2023",
     },
     proof: {
+      visual: "support-chat",
       placeholderTitle: "A real review from the Brand Manager",
       placeholderText: "Advice and the customer’s reply shown together.",
       caption: "Specific feedback the customer could put to work.",
@@ -428,7 +436,7 @@ export default function RecordTabs() {
             data-reveal
             className="mx-auto w-full max-w-[260px] md:max-w-none"
           >
-            <div className="aspect-[9/10] overflow-hidden rounded-lg border border-dashed border-ink/25 bg-[#e8e6e1] shadow-[0_12px_28px_-16px_rgba(34,31,27,0.35)] transition-transform duration-500 ease-out group-hover:-rotate-1 group-hover:scale-[1.02]">
+            <div className="aspect-[3/4] overflow-hidden rounded-lg border border-border bg-white shadow-[0_12px_28px_-16px_rgba(34,31,27,0.35)] transition-transform duration-500 ease-out group-hover:-rotate-1 group-hover:scale-[1.02]">
               {tab.proof.image ? (
                 <Image
                   src={tab.proof.image}
@@ -438,17 +446,11 @@ export default function RecordTabs() {
                   className="h-full w-full object-cover object-top"
                 />
               ) : (
-                <div className="flex h-full flex-col items-center justify-center px-5 text-center">
-                  <p className="text-[10px] uppercase tracking-wide text-ink/70">
-                    Image space
-                  </p>
-                  <p className="mt-1 -tracking-[0.05em] text-lg font-bold leading-tight text-ink">
-                    {tab.proof.placeholderTitle}
-                  </p>
-                  <p className="mt-1.5 text-[11px] text-ink/70">
-                    {tab.proof.placeholderText}
-                  </p>
-                </div>
+                <ProofVisual
+                  kind={tab.proof.visual}
+                  quote={tab.featured.quote}
+                  date={tab.featured.date}
+                />
               )}
             </div>
           </figure>

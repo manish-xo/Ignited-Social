@@ -25,8 +25,8 @@ const FAQS = [
     a: [
       "Your account is in experienced hands. The team behind Ignited has managed 20,000+ accounts since 2016.",
       "Our outreach strategy follows Instagram’s Terms of Use and Community Guidelines. Your account, brand and relationships come before growth targets.",
-      "We start gradually, adjust the pace to your account and monitor the activity. Your Brand Manager makes adjustments when needed.",
-      "Instagram can still request verification or apply restrictions. If a warning appears, we pause outreach, review the issue and guide you through the next steps.",
+      "We adjust the pace to your account and monitor the activity. Your Brand Manager makes adjustments when needed.",
+      "If a warning appears, we pause outreach, review the issue and guide you through the next steps.",
     ],
   },
   {
@@ -58,7 +58,7 @@ const FAQS = [
     q: "What growth should I realistically expect, and when?",
     a: [
       "Our estimated monthly growth is 150–500+ new followers on Grow and 250–800+ on Scale. Your niche, target audience, profile and content affect where you land.",
-      "We usually begin targeting within 24–48 hours of setup, or on Monday if you join over the weekend. Your first new followers usually arrive within two to three days of outreach starting.",
+      "We usually begin outreach within 24–48 hours of setup, or on Monday if you join over the weekend. Your first new followers usually arrive within two to three days of outreach starting.",
       "Judge progress over several weeks. Daily numbers will vary.",
     ],
   },

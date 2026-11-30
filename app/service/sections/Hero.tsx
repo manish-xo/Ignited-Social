@@ -125,7 +125,7 @@ const Hero = () => {
                 ))}
               </div>
               <p className="font-mono font-[500] text-[0.6rem] sm:text-[0.65rem] text-ink/80">
-                Our team supports 1,100+ active brands &amp; creators
+                Trusted by 20,000+ brands &amp; creators
               </p>
             </div>
 

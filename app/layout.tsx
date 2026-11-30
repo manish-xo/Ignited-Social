@@ -77,3 +77,22 @@ export default function RootLayout({
     </html>
   );
 }
+
+// export const metadata: Metadata = {
+//   title: “”,
+//   description:
+//     “JustDM helps you save Instagram reels via DM, organize them with tags, and find them instantly. No more endless scrolling through Instagram saves.”,
+//   keywords: [
+//     “save instagram reels”,
+//     “organize instagram reels”,
+//     “instagram reel manager”,
+//     “instagram save organizer”,
+//     “find saved reels instagram”,
+//     “instagram dm automation”,
+//     “content organizer instagram”,
+//     “tools for content creators instagram”,
+//   ],
+//   icons: {
+//     icon: “/favicon.ico”,
+//   },
+// };

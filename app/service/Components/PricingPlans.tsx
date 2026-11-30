@@ -24,6 +24,8 @@ interface PlanCard {
   followers: string;
   features: PlanFeature[];
   featured?: boolean;
+  /** The earlier monthly price, shown struck through next to today's. */
+  wasPrice: number;
 }
 
 // Price + name come from lib/plans.ts (same source as signup/payment), so the
@@ -33,6 +35,7 @@ const PLANS: PlanCard[] = [
     slug: "grow",
     tagline: "For accounts ready to build steady, sustainable momentum.",
     followers: "150–500+ followers",
+    wasPrice: 139,
     features: [
       { text: "Your personal Brand Manager." },
       { text: "Consistent, daily outreach." },
@@ -44,6 +47,7 @@ const PLANS: PlanCard[] = [
     slug: "scale",
     tagline: "For brands ready to move faster and dominate their niche.",
     followers: "250–800+ followers",
+    wasPrice: 199,
     featured: true,
     features: [
       { text: "Your own Senior Brand Manager." },
@@ -153,6 +157,15 @@ export default function PricingPlans() {
                   ${price}
                 </span>
                 <span className="pb-1.5 text-sm text-secondary">/month</span>
+                <s
+                  aria-label={`was $${plan.wasPrice} a month`}
+                  className="mb-1 ml-1.5 text-lg font-medium leading-none text-muted decoration-danger/70 decoration-2"
+                >
+                  ${plan.wasPrice}
+                </s>
+                <span className="mb-1 ml-1 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success-ink">
+                  Save ${plan.wasPrice - price}
+                </span>
               </div>
 
               {/* growth estimate */}
