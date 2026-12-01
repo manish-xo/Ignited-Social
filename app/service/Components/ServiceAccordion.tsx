@@ -32,9 +32,39 @@ function Note({ children }: { children: ReactNode }) {
   );
 }
 
+// The title with one phrase marked like a highlighter: a soft action-tint
+// band (no animation) behind black text while the point is in view.
+function TitleWithHighlight({
+  title,
+  highlight,
+  active,
+}: {
+  title: string;
+  highlight: string;
+  active: boolean;
+}) {
+  const at = title.indexOf(highlight);
+  if (at === -1) return <>{title}</>;
+  return (
+    <>
+      {title.slice(0, at)}
+      <span
+        className={`rounded-[4px] px-0.5 [box-decoration-break:clone] ${
+          active ? "bg-action/20 text-ink" : ""
+        }`}
+      >
+        {highlight}
+      </span>
+      {title.slice(at + highlight.length)}
+    </>
+  );
+}
+
 interface ServiceItem {
   eyebrow: string;
   title: string;
+  /** The part of the title that gets marked while this point is in view. */
+  highlight: string;
   description: string;
   toggleLabel: string;
   answer: ReactNode;
@@ -44,6 +74,7 @@ const ITEMS: ServiceItem[] = [
   {
     eyebrow: "1. Audience growth • Done for you",
     title: "We help the right people discover you.",
+    highlight: "discover you.",
     description:
       "We find people who are most likely to care about your work. Handle the daily outreach. And this directly brings new interested people to your profile.",
     toggleLabel: "How we find your audience",
@@ -67,6 +98,7 @@ const ITEMS: ServiceItem[] = [
   {
     eyebrow: "2. Content • Done with you",
     title: "We help you create content that earns their trust.",
+    highlight: "create content",
     description:
       "Every niche, every audience is different. We study & share practical suggestions for what to say, how to present it and what to try next. Our advice fits the time and resources you have.",
     toggleLabel: "See what the content help includes",
@@ -104,6 +136,7 @@ const ITEMS: ServiceItem[] = [
   {
     eyebrow: "3. Business · With you on Scale",
     title: "We help enhance your follower→customer journey.",
+    highlight: "follower→customer journey.",
     description:
       "To make it easier for interested followers to enquire, book or buy. We review your offer, landing page & conversion sequence. All the steps someone takes from visiting your profile to becoming your customer. And help you decide what to change.",
     toggleLabel: "What we look at",
@@ -137,7 +170,8 @@ const ITEMS: ServiceItem[] = [
 export default function ServiceAccordion() {
   const [open, setOpen] = useState<number | null>(null);
   // The point the reader is on: the last one whose top has passed the middle
-  // of the screen. Nothing pins; its eyebrow and title turn the action colour.
+  // of the screen. Nothing pins; its eyebrow and title turn the action colour and a key
+  // phrase in the title gets a highlighter mark.
   const [active, setActive] = useState(0);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const baseId = useId();
@@ -194,7 +228,11 @@ export default function ServiceAccordion() {
                 isActive ? "text-action" : "text-ink"
               }`}
             >
-              {item.title}
+              <TitleWithHighlight
+                title={item.title}
+                highlight={item.highlight}
+                active={isActive}
+              />
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
               {item.description}

@@ -152,20 +152,23 @@ export default function PricingPlans() {
               <p className="mt-1.5 text-sm text-secondary">{plan.tagline}</p>
 
               {/* price */}
-              <div className="mt-6 flex items-end gap-1.5">
-                <span className="text-5xl font-bold leading-none -tracking-[0.04em] text-ink">
-                  ${price}
-                </span>
-                <span className="pb-1.5 text-sm text-secondary">/month</span>
-                <s
-                  aria-label={`was $${plan.wasPrice} a month`}
-                  className="mb-1 ml-1.5 text-lg font-medium leading-none text-muted decoration-danger/70 decoration-2"
-                >
-                  ${plan.wasPrice}
-                </s>
-                <span className="mb-1 ml-1 rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-semibold text-success-ink">
-                  Save ${plan.wasPrice - price}
-                </span>
+              {/* was-price struck out, today's price large, saving below */}
+              <div className="mt-6">
+                <div className="flex items-baseline gap-1.5">
+                  <s
+                    aria-label={`was $${plan.wasPrice} a month`}
+                    className="mr-1 text-lg font-medium leading-none text-muted decoration-2"
+                  >
+                    ${plan.wasPrice}
+                  </s>
+                  <span className="text-5xl font-bold leading-none -tracking-[0.04em] text-ink">
+                    ${price}
+                  </span>
+                  <span className="text-sm text-secondary">/month</span>
+                </div>
+                <p className="mt-2 text-sm font-semibold text-success">
+                  You save ${plan.wasPrice - price} every month.
+                </p>
               </div>
 
               {/* growth estimate */}
@@ -265,7 +268,7 @@ export default function PricingPlans() {
           </p>
           <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
             This applies during your first paid month and every month after. No
-            refund request. No explanation needed.
+            explanation needed.
           </p>
         </div>
       </div>
