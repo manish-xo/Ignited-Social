@@ -25,14 +25,13 @@ const FAQS = [
     a: [
       "Your account is in experienced hands. The team behind Ignited has managed 20,000+ accounts since 2019.",
       "Our outreach strategy follows Instagram’s Terms of Use and Community Guidelines. Your account, brand and relationships come before growth targets.",
-      "We adjust the pace to your account and monitor the activity. Your Brand Manager makes adjustments when needed.",
-      "If a warning appears, we pause outreach, review the issue and guide you through the next steps.",
     ],
   },
   {
     q: "What access do you need, and how do I stay in control?",
     a: [
-      "We need access to your Instagram account to manage outreach. You connect it during setup and keep using Instagram as usual. We don’t edit your profile or change settings. We never read or reply to your private messages. We carry out the outreach you’ve authorised. Any additional activity requires your express permission. The account is yours. You can remove our access at any time.",
+      "We need access to your Instagram account to manage outreach. You connect it during setup and keep using Instagram as usual. We don’t edit your profile or change settings. We never read or reply to your private messages. We carry out the outreach you’ve authorised. Any additional activity requires your express permission.",
+      "The account is yours. You can remove our access at any time.",
     ],
   },
   {
