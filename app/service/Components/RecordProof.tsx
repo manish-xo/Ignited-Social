@@ -65,7 +65,9 @@ function Screen({
           it can't cover the messages */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2.5">
         {children}
-        {!footer && <IllustrationLabel className="absolute bottom-2 right-2.5" />}
+        {!footer && (
+          <IllustrationLabel className="absolute bottom-2 right-2.5" />
+        )}
       </div>
       {footer}
     </div>
@@ -101,7 +103,26 @@ function MessageBox() {
   );
 }
 
-function Initials({ text, tone }: { text: string; tone: string }) {
+function Initials({
+  text,
+  tone,
+  photo,
+}: {
+  text: string;
+  tone: string;
+  photo?: string;
+}) {
+  if (photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photo}
+        alt=""
+        aria-hidden
+        className="h-6 w-6 shrink-0 rounded-full object-cover"
+      />
+    );
+  }
   return (
     <span
       aria-hidden
@@ -173,6 +194,8 @@ const CHATS: Record<
     name: string;
     initials: string;
     tone: string;
+    /** Profile photo; falls back to the initials on `tone` when missing. */
+    photo?: string;
     /** Our message, and whether it comes before or after the client's. */
     ours: string;
     oursFirst: boolean;
@@ -181,19 +204,24 @@ const CHATS: Record<
   }
 > = {
   "business-chat": {
-    name: "Client · Studio owner",
+    name: "Sav Hill",
     initials: "SO",
     tone: "bg-[#c0805a]",
+    photo: "/savhill.jpg",
     ours: "That’s brilliant to hear! Let’s keep the momentum going 🙌",
     oursFirst: false,
   },
   "support-chat": {
-    name: "Client · Designer",
-    initials: "DS",
-    tone: "bg-[#6a8f7a]",
+    name: "Sav Hill",
+    initials: "SO",
+    tone: "bg-[#c0805a]",
+    photo: "/savhill.jpg",
     ours: "Your content review is ready 👀",
     oursFirst: true,
-    attachment: { name: "Content review – September.pdf", meta: "6 pages · 1.4 MB" },
+    attachment: {
+      name: "Content review – September.pdf",
+      meta: "6 pages · 1.4 MB",
+    },
   },
 };
 
@@ -214,7 +242,7 @@ function Chat({
       footer={<MessageBox />}
       header={
         <>
-          <Initials text={c.initials} tone={c.tone} />
+          <Initials text={c.initials} tone={c.tone} photo={c.photo} />
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-[10.5px] font-semibold text-ink">
               {c.name}
@@ -259,7 +287,9 @@ function Chat({
 function InsightsHeader({ title, range }: { title: string; range: string }) {
   return (
     <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-      <span className="truncate text-[11px] font-semibold text-ink">{title}</span>
+      <span className="truncate text-[11px] font-semibold text-ink">
+        {title}
+      </span>
       <span className="shrink-0 rounded-md border border-hairline px-1.5 py-0.5 text-[8.5px] text-secondary">
         {range}
       </span>
@@ -268,13 +298,18 @@ function InsightsHeader({ title, range }: { title: string; range: string }) {
 }
 
 // Daily follower gains over 20 days, uneven like a real account (sums to 350).
-const DAILY = [6, 9, 7, 12, 10, 8, 15, 13, 11, 18, 16, 21, 14, 19, 24, 22, 27, 25, 31, 42];
+const DAILY = [
+  6, 9, 7, 12, 10, 8, 15, 13, 11, 18, 16, 21, 14, 19, 24, 22, 27, 25, 31, 42,
+];
 const W = 200;
 const H = 70;
 // Running total → chart points, worked out once.
-const CUMULATIVE = DAILY.map((_, i) => DAILY.slice(0, i + 1).reduce((a, b) => a + b, 0));
+const CUMULATIVE = DAILY.map((_, i) =>
+  DAILY.slice(0, i + 1).reduce((a, b) => a + b, 0),
+);
 const GROWTH_POINTS = CUMULATIVE.map(
-  (total, i) => [(i / (DAILY.length - 1)) * W, H - (total / 350) * (H - 6) - 2] as const,
+  (total, i) =>
+    [(i / (DAILY.length - 1)) * W, H - (total / 350) * (H - 6) - 2] as const,
 );
 const GROWTH_LINE = GROWTH_POINTS.map(
   ([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`,
@@ -284,7 +319,10 @@ function FollowerGrowth() {
   const points = GROWTH_POINTS;
   const line = GROWTH_LINE;
   return (
-    <Screen time="9:12" header={<InsightsHeader title="Followers" range="1–20 Jun" />}>
+    <Screen
+      time="9:12"
+      header={<InsightsHeader title="Followers" range="1–20 Jun" />}
+    >
       <div className="flex items-end justify-between">
         <div>
           <p className="text-[24px] font-semibold leading-none tabular-nums tracking-tight text-ink">
@@ -306,11 +344,32 @@ function FollowerGrowth() {
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((t) => (
-          <line key={t} x1="0" x2={W} y1={H * t} y2={H * t} stroke="#ebeae7" strokeWidth="1" />
+          <line
+            key={t}
+            x1="0"
+            x2={W}
+            y1={H * t}
+            y2={H * t}
+            stroke="#ebeae7"
+            strokeWidth="1"
+          />
         ))}
         <path d={`${line} L${W} ${H} L0 ${H} Z`} fill="url(#proof-growth)" />
-        <path d={line} fill="none" stroke="#5a4ce0" strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx={points.at(-1)![0] - 1} cy={points.at(-1)![1] + 1} r="2.6" fill="#5a4ce0" stroke="#fff" strokeWidth="1.2" />
+        <path
+          d={line}
+          fill="none"
+          stroke="#5a4ce0"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx={points.at(-1)![0] - 1}
+          cy={points.at(-1)![1] + 1}
+          r="2.6"
+          fill="#5a4ce0"
+          stroke="#fff"
+          strokeWidth="1.2"
+        />
       </svg>
       <div className="mt-1 flex justify-between text-[8px] text-muted">
         <span>1 Jun</span>
@@ -330,7 +389,10 @@ const INTERESTS = [
 
 function Audience() {
   return (
-    <Screen time="18:05" header={<InsightsHeader title="New followers" range="Last 30 days" />}>
+    <Screen
+      time="18:05"
+      header={<InsightsHeader title="New followers" range="Last 30 days" />}
+    >
       <p className="text-[9px] font-medium text-secondary">Top interests</p>
       <ul className="mt-2 space-y-2.5">
         {INTERESTS.map((i) => (
@@ -342,7 +404,10 @@ function Audience() {
             <span className="mt-1 block h-1.5 rounded-full bg-subtle-bg">
               <span
                 className="block h-full rounded-full bg-action"
-                style={{ width: `${(i.value / 41) * 100}%`, opacity: 0.45 + i.value / 75 }}
+                style={{
+                  width: `${(i.value / 41) * 100}%`,
+                  opacity: 0.45 + i.value / 75,
+                }}
               />
             </span>
           </li>
@@ -358,7 +423,10 @@ const VIEWS = [96, 168, 212, 247, 260, 241];
 function PostInsights() {
   const max = Math.max(...VIEWS);
   return (
-    <Screen time="20:47" header={<InsightsHeader title="Post insights" range="First hour" />}>
+    <Screen
+      time="20:47"
+      header={<InsightsHeader title="Post insights" range="First hour" />}
+    >
       <div className="flex items-center gap-2.5">
         <span
           aria-hidden

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import DotPattern from "@/components/ui/DotPattern";
 
@@ -136,24 +136,64 @@ const ITEMS: ServiceItem[] = [
  */
 export default function ServiceAccordion() {
   const [open, setOpen] = useState<number | null>(null);
+  // The point the reader is on: the last one whose top has passed the middle
+  // of the screen. Nothing pins; its eyebrow and title turn the action colour.
+  const [active, setActive] = useState(0);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const baseId = useId();
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.5;
+      let next = 0;
+      itemRefs.current.forEach((el, i) => {
+        if (el && el.getBoundingClientRect().top < line) next = i;
+      });
+      setActive(next);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   return (
     <div className="">
       {ITEMS.map((item, i) => {
         const isOpen = open === i;
+        const isActive = active === i;
         const panelId = `${baseId}-panel-${i}`;
         const buttonId = `${baseId}-button-${i}`;
 
         return (
           <div
             key={item.title}
+            ref={(el) => {
+              itemRefs.current[i] = el;
+            }}
             className="border-b border-border py-7 first:pt-0 last:border-b-0"
           >
-            <p className="text-[11px] uppercase tracking-[0.12em] text-muted">
+            <p
+              className={`text-[11px] uppercase tracking-[0.12em] transition-colors duration-500 ${
+                isActive ? "text-action" : "text-muted"
+              }`}
+            >
               {item.eyebrow}
             </p>
-            <h3 className="mt-2 text-2xl font-bold leading-[1.95rem] -tracking-[0.05em] text-ink sm:text-[1.7rem]">
+            <h3
+              className={`mt-2 text-2xl font-bold leading-[1.95rem] -tracking-[0.05em] transition-colors duration-500 sm:text-[1.7rem] ${
+                isActive ? "text-action" : "text-ink"
+              }`}
+            >
               {item.title}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
