@@ -20,6 +20,38 @@ export interface CustomerResult {
   quote: string;
 }
 
+/**
+ * Accounts that also have a full story on /case-studies: handle → the story's
+ * slug and the client's first name (both from app/case-studies/data.ts), for
+ * the "Read Keisha’s story" link. Kept here so the Home page doesn't have to
+ * load every case study just to link to one.
+ */
+export const CASE_STUDIES_BY_HANDLE: Record<
+  string,
+  { slug: string; name: string }
+> = {
+  james_bosley_studio: { slug: "james-bosley", name: "James" },
+  "tracy.merano": { slug: "tracy-merano", name: "Tracy" },
+  "bardadim.studios": { slug: "bardadim-studios", name: "Yana" },
+  savfit__: { slug: "sav-hill", name: "Sav" },
+  "coach.b_chro": { slug: "bethany-chrobak", name: "Bethany" },
+  iambergababy: { slug: "keisha-miles", name: "Keisha" },
+  drakeabshirerealtor: { slug: "drake-abshire", name: "Drake" },
+  majesticpoolsbarrie: { slug: "majestic-pools", name: "Sean" },
+  mrhudsonexplores: { slug: "mr-hudson", name: "Bastiaan" },
+  originalmostertphotography: {
+    slug: "original-mostert-photography",
+    name: "Ivo",
+  },
+  prestonwoody: { slug: "preston-woody", name: "Preston" },
+  its_fitbrit: { slug: "brittany-bowlin", name: "Brittany" },
+  gosia_yogini: { slug: "gosia-yogini", name: "Gosia" },
+  madsteex: { slug: "mad-steex", name: "Fabio" },
+  beardoctane: { slug: "beard-octane", name: "Joseph" },
+  favoritebikesofficial: { slug: "favorite-bikes", name: "John" },
+  toddbracher: { slug: "todd-bracher", name: "Todd" },
+};
+
 export const RESULTS: Record<NicheId, CustomerResult[]> = {
   creatives: [
     {

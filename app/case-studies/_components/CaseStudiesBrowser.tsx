@@ -16,11 +16,19 @@ const PAGE = 12;
  * cards; opening a card swaps the story in place. "All niches" shows a card
  * for every story.
  */
-export default function CaseStudiesBrowser() {
-  const [selected, setSelected] = useState(ALL);
+export default function CaseStudiesBrowser({
+  initialStory,
+}: {
+  /** Slug of a story to open on arrival (from ?story=). */
+  initialStory?: string;
+}) {
+  const linked = CASE_STUDIES.find((c) => c.slug === initialStory);
+  const [selected, setSelected] = useState(linked?.nicheSlug ?? ALL);
   const [query, setQuery] = useState("");
   // The story open in the selected niche (its first story by default).
-  const [openSlug, setOpenSlug] = useState<string | null>(null);
+  const [openSlug, setOpenSlug] = useState<string | null>(
+    linked?.slug ?? null,
+  );
   // "All niches" shows the cards a page at a time.
   const [shown, setShown] = useState(PAGE);
   const topRef = useRef<HTMLDivElement>(null);

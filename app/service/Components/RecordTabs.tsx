@@ -16,6 +16,8 @@ interface Story {
   title: string;
   quote: string;
   date: string;
+  /** Who sent the message. */
+  name: string;
 }
 
 interface RecordTab {
@@ -43,6 +45,7 @@ const TABS: RecordTab[] = [
       quote:
         "I’m really happy with my first month of growth. I’ve picked business, and all the referrals come from Instagram. I’m already seeing a return on my investment.",
       date: "31 July 2024",
+      name: "Brandon Smitley",
     },
     proof: {
       visual: "business-chat",
@@ -56,12 +59,14 @@ const TABS: RecordTab[] = [
         quote:
           "I’ve got two clients from the Instagram outreach. Thank you! I hope we can keep working together.",
         date: "7 September 2024",
+        name: "Kyle Sun",
       },
       {
         title: "More website traffic",
         quote:
           "Our following has grown dramatically, we’re getting a lot more traffic to our website. You’re doing a great job with my account.",
         date: "13 January 2025",
+        name: "Blue Mag",
       },
     ],
   },
@@ -73,6 +78,7 @@ const TABS: RecordTab[] = [
       quote:
         "In 20 days. I’ve gained 350 new followers. I’m so so happy with my numbers.",
       date: "14 June 2024",
+      name: "Laura",
     },
     proof: {
       visual: "follower-growth",
@@ -86,12 +92,14 @@ const TABS: RecordTab[] = [
         quote:
           "You took my account from 7 followers to nearly 2000. I’m very happy with the results so far. The hardest part is getting that first following.",
         date: "12 January 2024",
+        name: "Ethan Cross",
       },
       {
         title: "A 10,000-follower milestone",
         quote:
           "I’ve reached my goal of growing my personal brand to 10,000 followers, with a real, targeted audience. Thank you for the amazing work.",
         date: "15 May 2025",
+        name: "Santiago Garcia",
       },
     ],
   },
@@ -103,6 +111,7 @@ const TABS: RecordTab[] = [
       quote:
         "I’d much rather have followers who care about hosting, entertaining and home decor. You’re doing a good job of finding the right people, and I really appreciate it.",
       date: "11 April 2026",
+      name: "Tara Johnson",
     },
     proof: {
       visual: "audience",
@@ -116,12 +125,14 @@ const TABS: RecordTab[] = [
         quote:
           "I’m very happy with the results, and amazed by the quality of the accounts we’ve connected with.",
         date: "8 October 2023",
+        name: "Chris Bourne",
       },
       {
         title: "The people they hoped to reach",
         quote:
           "It looks like we’re getting exactly the kind of followers we were hoping for. Good work so far!",
         date: "25 April 2024",
+        name: "Deven Lewis Grabko",
       },
     ],
   },
@@ -133,6 +144,7 @@ const TABS: RecordTab[] = [
       quote:
         "Thanks for the advice I made a few tweaks to my latest post, and it already had over 1.2k views within an hour. Wow!",
       date: "5 March 2024",
+      name: "Mel Ona",
     },
     proof: {
       visual: "post-insights",
@@ -147,12 +159,14 @@ const TABS: RecordTab[] = [
         quote:
           "We’ve just hit 2,000 followers. Thanks for reviewing what we post, too, I have to admit, posting daily doesn’t come naturally to me!",
         date: "21 February 2024",
+        name: "Emma",
       },
       {
         title: "A stronger first impression",
         quote:
           "I’ve made the changes you recommended to our Instagram bio. Your guidance is incredibly valuable, and I appreciate your dedication to helping us grow.",
         date: "30 December 2023",
+        name: "Nord Pet",
       },
     ],
   },
@@ -160,10 +174,11 @@ const TABS: RecordTab[] = [
     label: "Personal support",
     eyebrow: "Personal support",
     featured: {
-      title: "“I’m taking notes already.”",
+      title: "“It’s like having my own teacher.”",
       quote:
-        "Thank you for taking such a deep look at my work. You’ve spotted what’s working and what could be better. I’m taking notes already. I’m very happy working with you.",
+        "This is so helpful, thank you! It’s like having my own teacher. I’ll be honest, this has been so overwhelming for me because I don’t know what I’m doing lol so I will absolutely make these changes.",
       date: "8 September 2023",
+      name: "Mary",
     },
     proof: {
       visual: "support-chat",
@@ -177,12 +192,14 @@ const TABS: RecordTab[] = [
         quote:
           "We’re happy with the results, so we’ve added two more accounts!",
         date: "28 June 2023",
+        name: "Crisan Ropa",
       },
       {
         title: "Trust in the people doing the work",
         quote:
           "I love the work you do. It’s clear you do it with integrity, and that means a great deal to me.",
         date: "13 April 2024",
+        name: "ReBelle Band",
       },
     ],
   },
@@ -203,10 +220,10 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function Footer({ date }: { date: string }) {
+function Footer({ name, date }: { name: string; date: string }) {
   return (
     <p className="mt-auto pt-8 text-xs text-muted">
-      Customer message <span className="mx-1">•</span> {date}
+      {name} <span className="mx-1">•</span> {date}
     </p>
   );
 }
@@ -428,7 +445,7 @@ export default function RecordTabs() {
               “{tab.featured.quote}”
             </p>
             <div data-reveal className="mt-auto">
-              <Footer date={tab.featured.date} />
+              <Footer name={tab.featured.name} date={tab.featured.date} />
             </div>
           </div>
 
@@ -476,7 +493,7 @@ export default function RecordTabs() {
               <p className="mt-2 leading-relaxed text-secondary">
                 “{story.quote}”
               </p>
-              <Footer date={story.date} />
+              <Footer name={story.name} date={story.date} />
             </div>
           ))}
         </div>

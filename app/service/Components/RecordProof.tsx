@@ -65,24 +65,24 @@ function Screen({
           it can't cover the messages */}
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-2.5">
         {children}
-        {!footer && (
+        {/* {!footer && (
           <IllustrationLabel className="absolute bottom-2 right-2.5" />
-        )}
+        )} */}
       </div>
       {footer}
     </div>
   );
 }
 
-function IllustrationLabel({ className = "" }: { className?: string }) {
-  return (
-    <p
-      className={`rounded-full bg-ink/70 px-2 py-0.5 text-[8.5px] font-medium text-white backdrop-blur-sm ${className}`}
-    >
-      Illustration
-    </p>
-  );
-}
+// function IllustrationLabel({ className = "" }: { className?: string }) {
+//   return (
+//     <p
+//       className={`rounded-full bg-ink/70 px-2 py-0.5 text-[8.5px] font-medium text-white backdrop-blur-sm ${className}`}
+//     >
+//       Illustration
+//     </p>
+//   );
+// }
 
 /** The message box at the bottom of a chat. */
 function MessageBox() {
@@ -204,18 +204,18 @@ const CHATS: Record<
   }
 > = {
   "business-chat": {
-    name: "Sav Hill",
-    initials: "SO",
+    name: "Brandon Smitley",
+    initials: "BS",
     tone: "bg-[#c0805a]",
-    photo: "/savhill.jpg",
+    photo: "/bsmitley-avatar.jpg",
     ours: "That’s brilliant to hear! Let’s keep the momentum going 🙌",
     oursFirst: false,
   },
   "support-chat": {
-    name: "Sav Hill",
-    initials: "SO",
+    name: "Mary",
+    initials: "M",
     tone: "bg-[#c0805a]",
-    photo: "/savhill.jpg",
+    photo: "/mary-avatar.jpg",
     ours: "Your content review is ready 👀",
     oursFirst: true,
     attachment: {
@@ -243,13 +243,10 @@ function Chat({
       header={
         <>
           <Initials text={c.initials} tone={c.tone} photo={c.photo} />
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[10.5px] font-semibold text-ink">
-              {c.name}
-            </span>
-            <span className="block text-[8.5px] text-success">online</span>
+          <span className="min-w-0 truncate text-[10.5px] font-semibold leading-tight text-ink">
+            {c.name}
           </span>
-          <IllustrationLabel className="ml-auto shrink-0" />
+          {/* <IllustrationLabel className="ml-auto shrink-0" /> */}
         </>
       }
     >

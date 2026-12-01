@@ -10,12 +10,21 @@ export const metadata: Metadata = publicPage({
   path: "/case-studies",
 });
 
-export default function CaseStudiesPage() {
+export default async function CaseStudiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  // /case-studies?story=<slug> opens that client's story straight away
+  // (linked from "The growth, up close" on the Home page).
+  const { story } = await searchParams;
   return (
     <>
       <ProHeader />
       <main className="min-h-screen bg-canvas font-body tracking-tight text-ink">
-        <CaseStudiesBrowser />
+        <CaseStudiesBrowser
+          initialStory={typeof story === "string" ? story : undefined}
+        />
       </main>
     </>
   );

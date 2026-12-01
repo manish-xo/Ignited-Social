@@ -2,18 +2,23 @@
 
 /* eslint-disable @next/next/no-img-element -- small screenshots shown at their natural size */
 import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import CornerFrame from "@/components/ui/CornerFrame";
 import Heading from "@/components/ui/Heading";
-import { cn } from "@/lib/utils";
-import { NICHES, type Niche } from "../data";
-import { growth, RESULTS, resultImage, type CustomerResult } from "../results";
+import { NICHES } from "../data";
+import {
+  CASE_STUDIES_BY_HANDLE,
+  growth,
+  RESULTS,
+  resultImage,
+} from "../results";
 
 /** Every account from every niche, in niche order (about 20). */
 const ACCOUNTS = NICHES.flatMap((niche) =>
@@ -25,26 +30,16 @@ function Snapshot({
   count,
   src,
   handle,
-  highlight = false,
 }: {
   label: string;
   count: string;
   src: string;
   handle: string;
-  highlight?: boolean;
 }) {
   return (
     <figure>
-      <figcaption className="mb-2 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-secondary">
+      <figcaption className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-secondary">
         {label}
-        <span
-          className={cn(
-            "normal-case tracking-normal",
-            highlight ? "text-action" : "text-muted",
-          )}
-        >
-          {count} followers
-        </span>
       </figcaption>
       <div className="overflow-hidden rounded-2xl border border-border bg-white p-2 shadow-[0_18px_36px_-28px_rgba(34,31,27,0.5)]">
         <img
@@ -61,24 +56,20 @@ function Snapshot({
 const stepButton =
   "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-white text-ink outline-none transition-colors duration-200 hover:border-action/40 hover:bg-action-tint-bg hover:text-action focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
-/** The current account between previous and next buttons. */
+/** Previous · "16 / 20" · next. */
 function Stepper({
-  niche,
-  customer,
   index,
   total,
   onPrev,
   onNext,
 }: {
-  niche: Niche;
-  customer: CustomerResult;
   index: number;
   total: number;
   onPrev: () => void;
   onNext: () => void;
 }) {
   return (
-    <div className="mx-auto mt-14 flex max-w-xl items-center gap-3">
+    <div className="mt-14 flex items-center justify-center gap-6">
       <button
         type="button"
         onClick={onPrev}
@@ -88,34 +79,12 @@ function Stepper({
         <ChevronLeft size={18} aria-hidden />
       </button>
 
-      <div
+      <p
         aria-live="polite"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-action/50 bg-action-tint-bg px-3 py-2.5"
+        className="min-w-18 text-center font-mono text-sm tabular-nums text-secondary"
       >
-        <img
-          src={resultImage(niche.id, customer.handle, "avatar")}
-          alt=""
-          className="h-10 w-10 shrink-0 rounded-full object-cover"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 text-[13px] font-semibold text-ink">
-            <span className="truncate">@{customer.handle}</span>
-            {customer.verified && (
-              <BadgeCheck
-                size={14}
-                aria-label="Verified"
-                className="shrink-0 text-[#0095f6]"
-              />
-            )}
-          </span>
-          <span className="block text-xs text-action">
-            {growth(customer).label} followers
-          </span>
-        </span>
-        <span className="shrink-0 font-mono text-[11px] tabular-nums text-secondary">
-          {index + 1} / {total}
-        </span>
-      </div>
+        {index + 1} / {total}
+      </p>
 
       <button
         type="button"
@@ -139,6 +108,7 @@ export default function GrowthResults() {
   const [selected, setSelected] = useState(0);
   const { niche, customer } = ACCOUNTS[selected];
   const { label } = growth(customer);
+  const story = CASE_STUDIES_BY_HANDLE[customer.handle];
 
   const total = ACCOUNTS.length;
   const onNext = () => setSelected((i) => (i + 1) % total);
@@ -150,7 +120,7 @@ export default function GrowthResults() {
         <div className="flex justify-center">
           <CornerFrame className="bg-action-tint-bg">
             <p className="font-mono text-[0.6em] uppercase sm:text-xs">
-              The growth, up close
+              Before &amp; After
             </p>
           </CornerFrame>
         </div>
@@ -162,7 +132,7 @@ export default function GrowthResults() {
           See how their audience grew.
         </Heading>
         <p className="mx-auto mt-4 max-w-[520px] text-[15px] leading-relaxed text-secondary">
-          A closer look at accounts the team behind Ignited has helped grow.
+          Explore {total} accounts the team behind Ignited has helped grow.
         </p>
       </header>
 
@@ -180,7 +150,6 @@ export default function GrowthResults() {
             </span>
           </div>
           <Snapshot
-            highlight
             label="After"
             count={customer.after}
             handle={customer.handle}
@@ -195,38 +164,65 @@ export default function GrowthResults() {
           <p className="mt-4 font-body text-6xl font-semibold leading-none -tracking-[0.04em] text-action tabular-nums md:text-7xl">
             {label}
           </p>
-          <p className="mt-3 text-lg font-semibold text-ink">followers gained</p>
+          <p className="mt-3 text-lg font-bold text-ink">followers gained</p>
 
           <figure className="mt-8 border-t border-border pt-7">
             <blockquote className="text-pretty text-lg leading-relaxed -tracking-[0.01em] text-ink md:text-xl">
               “{customer.quote}”
             </blockquote>
-            <figcaption className="mt-3 text-xs text-muted">
-              @{customer.handle}
+            {/* one row: who said it (links to Instagram) on the left, their
+                story on the right */}
+            <figcaption className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-between">
+              <a
+                href={`https://www.instagram.com/${customer.handle}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`@${customer.handle} on Instagram (opens in a new tab)`}
+                className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-ink"
+              >
+                @{customer.handle}
+                <ArrowUpRight size={14} aria-hidden />
+              </a>
+              {story && (
+                <>
+                  <Link
+                    href={`/case-studies?story=${story.slug}`}
+                    className="group/story inline-flex items-center gap-1.5 text-sm font-semibold text-action underline-offset-4 hover:underline"
+                  >
+                    Read {story.name}’s story
+                    <ArrowRight
+                      size={15}
+                      aria-hidden
+                      className="transition-transform group-hover/story:translate-x-0.5"
+                    />
+                  </Link>
+                </>
+              )}
             </figcaption>
           </figure>
-
-          <a
-            href={`https://www.instagram.com/${customer.handle}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-action underline-offset-4 hover:underline"
-          >
-            View @{customer.handle} on Instagram
-            <ArrowUpRight size={15} aria-hidden />
-          </a>
         </div>
       </div>
 
-      {/* Account picker sits under the story, as the way to the next one. */}
+      {/* previous · count · next, then the way into every story */}
       <Stepper
-        niche={niche}
-        customer={customer}
         index={selected}
         total={total}
         onPrev={onPrev}
         onNext={onNext}
       />
+      <div className="mt-8 text-center">
+        <Link
+          href="/case-studies"
+          className="group/all inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-1 underline-offset-4 transition-colors hover:text-action"
+        >
+          Explore all case studies
+          <ArrowRight
+            size={15}
+            aria-hidden
+            className="transition-transform group-hover/all:translate-x-0.5"
+          />
+        </Link>
+      </div>
     </div>
   );
 }
