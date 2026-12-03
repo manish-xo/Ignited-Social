@@ -54,11 +54,12 @@ export const MANAGERS: Manager[] = [
     niches: ["Travel", "Artists"],
   },
   {
-    name: "Shama Almeen",
+    name: "Immanuel Masih",
     role: "Brand Manager",
-    accounts: "70+",
-    experience: "2 yrs",
-    niches: ["Polyglots", "Painting"],
+    photo: "/Brand Manager/Immanuel.png",
+    accounts: "50+",
+    experience: "4 yrs",
+    niches: ["Travel", "Fitness", "Artists"],
   },
   {
     name: "Aditi Bharti",
