@@ -50,6 +50,9 @@ export const CASE_STUDIES_BY_HANDLE: Record<
   beardoctane: { slug: "beard-octane", name: "Joseph" },
   favoritebikesofficial: { slug: "favorite-bikes", name: "John" },
   toddbracher: { slug: "todd-bracher", name: "Todd" },
+  thedenverstylist: { slug: "sam-bernstein", name: "Sam" },
+  thestationchef_: { slug: "the-station-chef", name: "Martin" },
+  bluemagairsoft: { slug: "bluemag-airsoft", name: "Austin" },
 };
 
 export const RESULTS: Record<NicheId, CustomerResult[]> = {

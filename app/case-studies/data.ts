@@ -1,6 +1,6 @@
 /**
  * Client case studies, taken from the batches in the "Case studies" folder
- * (Ignited_Case_Studies_Batch_01 to _11).
+ * (Ignited_Case_Studies_Batch_01 to _11, and Ignited_Selected_Case_Studies-2).
  *
  * Each story belongs to one niche (`niche` / `nicheSlug`). To add a story,
  * give it an existing niche if one fits; a new niche name shows up in the
@@ -13619,6 +13619,342 @@ export const CASE_STUDIES: CaseStudy[] = [
     close: {
       heading: "Help homeowners see the work behind a remodel.",
       body: "Get support with reaching home improvement audiences and showing your services, project transformations and advice for homeowners.",
+    },
+  },
+  {
+    slug: "sam-bernstein",
+    niche: "Hair & beauty",
+    nicheSlug: "hair-and-beauty",
+    specialty: "Hair salon · Denver, Colorado",
+    title: "Sam Bernstein, Denver hairstylist",
+    intro:
+      "Sam teaches other stylists and takes appointments at DUSK. Rahul helped her choose whom to reach in Denver and reviewed the videos that introduce her to prospective clients.",
+    name: "Sam Bernstein",
+    handle: "thedenverstylist",
+    photo: "/audiences/journey-v2/results/local/thedenverstylist-avatar.png",
+    gained: 7728,
+    period: "25 Jun 2025 – 25 Sep 2026",
+    start: {
+      heading: "Sam’s salon and teaching work",
+      paragraphs: [
+        "Sam owns DUSK, a hair salon in Denver. She films consultations with clients and teaches other stylists. A stylist watching from another state could pick up something to try at work.",
+        "Sam wanted both groups to find her on Instagram. For the salon side of her business, she was especially interested in people who lived or worked close enough to come in for a haircut.",
+      ],
+      audience: ["Denver salon clients", "Fellow hairstylists"],
+    },
+    approach: {
+      heading: "Local outreach and feedback on Sam’s Reels",
+      paragraphs: [
+        "Ignited handled the daily outreach from Sam’s account. She could suggest Instagram accounts for us to look at, and Rahul reviewed what a new visitor would see when they reached her profile.",
+      ],
+      manager: "Rahul",
+      managerFocus: "Denver audiences, consultations and Reel covers",
+      steps: [
+        {
+          label: "Getting discovered",
+          heading: "People near the salon",
+          paragraphs: [
+            "In May 2026, Sam updated her list of Instagram accounts and asked which should come first if her goal was to bring people into DUSK. Rahul explained that she could enter them in any order. Alongside nearby salons and makeup artists, he suggested Denver boutiques, fitness studios and coffee shops. Someone who followed a neighborhood coffee shop might live near DUSK even if they’d never followed a stylist.",
+          ],
+        },
+        {
+          label: "What to post",
+          heading: "Filming client consultations",
+          paragraphs: [
+            "When Sam asked for feedback on her posts, Rahul singled out the consultations and the Reels where she spoke directly to the camera. Someone considering an appointment could hear how Sam talked through a haircut with a client. He encouraged her to keep filming those conversations.",
+          ],
+        },
+        {
+          label: "Reel covers",
+          heading: "Making the titles easier to read",
+          paragraphs: [
+            "On some covers, the lettering blended into the photo behind it. Rahul suggested putting the title on a plain background so a visitor browsing Sam’s profile could read it before opening the Reel.",
+          ],
+        },
+      ],
+    },
+    progress: {
+      heading: "7,728 followers gained in 15 months",
+      paragraphs: [
+        "The strongest month ended June 25, 2026, with 805 followers gained through outreach. Sam’s account gained another 742 in the following month and 698 in the one after that.",
+      ],
+      months: [
+        {
+          dates: "25 Jun 2025 – 25 Jul 2025",
+          followers: 378,
+        },
+        {
+          dates: "26 Jul 2025 – 25 Aug 2025",
+          followers: 222,
+        },
+        {
+          dates: "26 Aug 2025 – 25 Sep 2025",
+          followers: 461,
+        },
+        {
+          dates: "26 Sep 2025 – 25 Oct 2025",
+          followers: 439,
+        },
+        {
+          dates: "26 Oct 2025 – 25 Nov 2025",
+          followers: 442,
+        },
+        {
+          dates: "26 Nov 2025 – 25 Dec 2025",
+          followers: 548,
+        },
+        {
+          dates: "26 Dec 2025 – 25 Jan 2026",
+          followers: 561,
+        },
+        {
+          dates: "26 Jan 2026 – 25 Feb 2026",
+          followers: 609,
+        },
+        {
+          dates: "26 Feb 2026 – 25 Mar 2026",
+          followers: 456,
+        },
+        {
+          dates: "26 Mar 2026 – 25 Apr 2026",
+          followers: 535,
+        },
+        {
+          dates: "26 Apr 2026 – 25 May 2026",
+          followers: 689,
+        },
+        {
+          dates: "26 May 2026 – 25 Jun 2026",
+          followers: 805,
+        },
+        {
+          dates: "26 Jun 2026 – 25 Jul 2026",
+          followers: 742,
+        },
+        {
+          dates: "26 Jul 2026 – 25 Aug 2026",
+          followers: 698,
+        },
+        {
+          dates: "26 Aug 2026 – 25 Sep 2026",
+          followers: 143,
+        },
+      ],
+      update: {
+        heading: "A referral from inside DUSK",
+        paragraphs: [
+          "In April 2026, one of Sam’s salon employees wanted help growing her own business. Sam wrote to ask for a referral link she could send her.",
+        ],
+      },
+    },
+    quote:
+      "I’ve loved working with you all and I think it would be beneficial to her as well",
+    quoteBy: "Sam Bernstein, April 2026",
+    close: {
+      heading: "Reach more people near your salon.",
+      body: "Work with a Brand Manager on local outreach and the posts a prospective client sees before booking.",
+    },
+  },
+  {
+    slug: "the-station-chef",
+    niche: "Food & drink",
+    nicheSlug: "food-and-drink",
+    specialty: "Recipes for firefighters and first responders",
+    title: "7,268 followers for The Station Chef’s recipes",
+    intro:
+      "Martin Lemay shares the meals he makes as a firefighter and trained chef. Tulsi helped his page reach readers of other firehouse cooking accounts and worked with The Station Chef on its bio and recipe videos.",
+    name: "The Station Chef",
+    handle: "thestationchef_",
+    photo: "/audiences/journey-v2/results/creators/thestationchef_-avatar.png",
+    gained: 7268,
+    period: "25 Jun 2025 – 25 Apr 2026",
+    start: {
+      heading: "High-protein meals for the firehouse",
+      paragraphs: [
+        "Martin is a Florida firefighter and a trained chef. He shares high-protein, lower-calorie recipes for firefighters and other first responders. Think of the person on dinner duty, figuring out what to cook for the crew.",
+        "When The Station Chef came to Ignited, the account was still clearing out fake followers left by a service it had tried. The customer wanted readers who would enjoy the food enough to follow along.",
+      ],
+      audience: ["Firefighters", "Other first responders", "Firehouse cooks"],
+    },
+    approach: {
+      heading: "Finding readers and helping them follow the recipes",
+      paragraphs: [
+        "We handled outreach from The Station Chef’s account. Tulsi looked at which audiences responded and reviewed the page from the point of view of someone discovering Martin’s cooking for the first time.",
+      ],
+      manager: "Tulsi",
+      managerFocus: "Firehouse cooking audiences, the bio and recipe Reels",
+      steps: [
+        {
+          label: "Getting discovered",
+          heading: "Readers of firehouse food pages",
+          paragraphs: [
+            "We reached out to people who followed pages such as @firehousekitchen and @firedeptmeals. By April 2025, nearly one in five people we’d followed from the audience of @firedeptmeals had followed The Station Chef in return. Tulsi shared the figures with the customer and used them to choose where to keep looking for readers.",
+          ],
+        },
+        {
+          label: "The profile",
+          heading: "Martin’s introduction and newsletter",
+          paragraphs: [
+            "The account had just added its first Story Highlight when it asked Tulsi what else she’d change. She suggested using the bio to introduce the person behind the recipes and give readers a next step. The customer rewrote it and asked her to take another look. The revised bio introduced Martin as a Florida firefighter and trained chef and invited readers to join his newsletter.",
+          ],
+        },
+        {
+          label: "Recipe videos",
+          heading: "Keeping the ingredients in view",
+          paragraphs: [
+            "On one of Martin’s recipe Reels, the subtitles covered the food. Tulsi suggested moving the words to the top or bottom of the frame so someone cooking along could read the instructions and still see the ingredients.",
+          ],
+        },
+      ],
+    },
+    progress: {
+      heading: "7,268 followers gained in 10 months",
+      paragraphs: [
+        "Four of the ten reporting months brought in more than 800 followers each. The highest count was 833 in the month ending October 25, 2025. The final month, ending April 25, 2026, added 790.",
+      ],
+      months: [
+        {
+          dates: "25 Jun 2025 – 25 Jul 2025",
+          followers: 538,
+        },
+        {
+          dates: "26 Jul 2025 – 25 Aug 2025",
+          followers: 535,
+        },
+        {
+          dates: "26 Aug 2025 – 25 Sep 2025",
+          followers: 762,
+        },
+        {
+          dates: "26 Sep 2025 – 25 Oct 2025",
+          followers: 833,
+        },
+        {
+          dates: "26 Oct 2025 – 25 Nov 2025",
+          followers: 808,
+        },
+        {
+          dates: "26 Nov 2025 – 25 Dec 2025",
+          followers: 675,
+        },
+        {
+          dates: "26 Dec 2025 – 25 Jan 2026",
+          followers: 806,
+        },
+        {
+          dates: "26 Jan 2026 – 25 Feb 2026",
+          followers: 828,
+        },
+        {
+          dates: "26 Feb 2026 – 25 Mar 2026",
+          followers: 693,
+        },
+        {
+          dates: "26 Mar 2026 – 25 Apr 2026",
+          followers: 790,
+        },
+      ],
+    },
+    quote:
+      "Very happy with the growth so far - please let me know if you have any feedback for improvements.",
+    quoteBy: "The Station Chef, replying to a growth report in June 2025",
+    close: {
+      heading: "Help more people discover the recipes you share.",
+      body: "Work with a Brand Manager to reach people who cook the way you do and make your recipes easier to follow.",
+    },
+  },
+  {
+    slug: "bluemag-airsoft",
+    niche: "Products",
+    nicheSlug: "products",
+    specialty: "Online retail · Airsoft",
+    title: "Instagram outreach for BlueMag Airsoft",
+    intro:
+      "Austin wanted more players to visit BlueMag’s online shop. Shama used his audience brief for outreach and helped him review the page those players would see.",
+    name: "BlueMag Airsoft",
+    handle: "bluemagairsoft",
+    photo: "/audiences/journey-v2/results/products/bluemagairsoft-avatar.png",
+    gained: 2046,
+    period: "25 Jun 2025 – 25 Nov 2025",
+    start: {
+      heading: "An online shop with around 4,000 Instagram followers",
+      paragraphs: [
+        "BlueMag sold airsoft products exclusively online. Austin told Ignited that its Instagram following had been sitting at around 4,000 for a long time.",
+        "He wanted more airsoft players and paintballers to find BlueMag, look through its products and visit the shop. His question was what he could change on the page to help that happen.",
+      ],
+      audience: ["Airsoft players", "Paintballers"],
+    },
+    approach: {
+      heading: "Audience outreach and a review of the shop’s profile",
+      paragraphs: [
+        "Shama asked Austin who usually followed BlueMag. His answer gave us a starting point for daily outreach and gave her a specific visitor to keep in mind when reviewing the page.",
+      ],
+      manager: "Shama",
+      managerFocus: "Player audiences, the shop profile and product posts",
+      steps: [
+        {
+          label: "Getting discovered",
+          heading: "Reaching airsoft players and paintballers",
+          paragraphs: [
+            "We used the audience Austin described when deciding whom to follow from BlueMag’s account. Shama also invited him to flag anyone who seemed out of place so she could adjust whom we reached out to.",
+          ],
+        },
+        {
+          label: "The profile",
+          heading: "Product photos at the top of the page",
+          paragraphs: [
+            "Austin had already tried much of the advice in a profile guide, so he asked Shama to look at BlueMag itself. She noticed the Story Highlight covers didn’t match the rest of the page and suggested giving the bio more structure. Austin redid the Highlights, pinned the main product photos and edited the bio. “How does it look?” he asked. Shama went back the next day to check.",
+          ],
+        },
+        {
+          label: "Product posts",
+          heading: "Feedback on covers and captions",
+          paragraphs: [
+            "BlueMag was already posting product photos regularly. In a follow-up review, Shama pointed to a specific Reel whose cover looked blurry and suggested including a few product details in the short captions.",
+          ],
+        },
+      ],
+    },
+    progress: {
+      heading: "2,046 followers gained in 5 months",
+      paragraphs: [
+        "The five months shown here began in June 2025. BlueMag gained 689 followers in the month ending September 25 and another 522 in the month ending October 25. Together those two months accounted for 1,211 of its 2,046 new followers.",
+      ],
+      months: [
+        {
+          dates: "25 Jun 2025 – 25 Jul 2025",
+          followers: 294,
+        },
+        {
+          dates: "26 Jul 2025 – 25 Aug 2025",
+          followers: 329,
+        },
+        {
+          dates: "26 Aug 2025 – 25 Sep 2025",
+          followers: 689,
+        },
+        {
+          dates: "26 Sep 2025 – 25 Oct 2025",
+          followers: 522,
+        },
+        {
+          dates: "26 Oct 2025 – 25 Nov 2025",
+          followers: 212,
+        },
+      ],
+      update: {
+        heading: "Austin’s update on shop traffic",
+        paragraphs: [
+          "Austin got in touch in January 2025, several months before the June–November growth period shown here. He wanted Shama to know what he’d been seeing on the shop’s website.",
+        ],
+      },
+    },
+    quote:
+      "Our following has dramatically increased and we are getting a lot more traffic to our website.",
+    quoteBy: "Austin, BlueMag Airsoft, January 2025",
+    close: {
+      heading: "Introduce more people to your shop.",
+      body: "A Brand Manager can help you reach people interested in what you sell and review what they see when they open your profile.",
     },
   },
 ];
