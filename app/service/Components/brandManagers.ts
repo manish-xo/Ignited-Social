@@ -57,7 +57,7 @@ export const MANAGERS: Manager[] = [
     name: "Immanuel Masih",
     role: "Brand Manager",
     photo: "/Brand Manager/Immanuel.png",
-    accounts: "50+",
+    accounts: "250+",
     experience: "4 yrs",
     niches: ["Travel", "Fitness", "Artists"],
   },

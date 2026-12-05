@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import HeroVideo from "../Components/HeroVideo";
 import {
   ArrowDown,
   ArrowRight,
@@ -182,19 +183,10 @@ const Hero = () => {
             </p>
           </div>
 
-          {/* RIGHT — video (public/stock/Hero.mp4) */}
-          <div className="relative mx-auto w-full max-w-sm md:ml-auto md:mr-0">
-            <div className="aspect-[3/4] overflow-hidden rounded-2xl bg-ink/5 shadow-lg">
-              <video
-                src="/stock/Hero.mp4"
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                aria-label="A growth manager at work"
-                className="h-full w-full object-cover"
-              />
+          {/* RIGHT — video (hosted on ImageKit, see HeroVideo) */}
+          <div className="relative mx-auto w-full max-w-[20rem] md:ml-auto md:mr-0">
+            <div className="relative aspect-[9/16] overflow-hidden rounded-2xl bg-ink/5 shadow-lg">
+              <HeroVideo />
             </div>
 
             {/* floating pills — some straddle the frame edge. Hidden on
