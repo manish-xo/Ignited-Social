@@ -5,6 +5,7 @@ import PlanSummaryPanel from "@/components/payment/PlanSummaryPanel";
 import PaymentForm from "./PaymentForm";
 import { getPaypalPlanId } from "@/lib/paypal/plans";
 import { FLOW_COOKIE, readFlowToken } from "@/lib/flow/session";
+import Logo from "@/components/Logo/Logo";
 
 interface PaymentPageProps {
   searchParams: Promise<{ plan?: string; username?: string }>;
@@ -24,16 +25,18 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
   // TRIAL_DAYS from today, not a month.
   const firstCharge = new Date();
   firstCharge.setDate(firstCharge.getDate() + TRIAL_DAYS);
-  const firstChargeLabel = firstCharge.toLocaleDateString("en-US", {
-    day: "numeric",
+  const firstChargeLabel = firstCharge.toLocaleDateString("en-GB", {
+    day: "2-digit",
     month: "short",
-    year: "numeric",
   });
 
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* ===== LEFT — dark plan summary panel (shared with signup) ===== */}
       <div className="bg-ink px-6 py-10 text-white sm:px-10 lg:px-14 lg:py-14">
+        <div className="mx-auto max-w-xl sm:mt-0">
+          <Logo outerTxt="#faf9f6" mainLogoTxt="#faf9f6" circleStroke="none" />
+        </div>
         <PlanSummaryPanel
           plan={plan}
           switchBasePath="/payment"
@@ -43,7 +46,8 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
 
       {/* ===== RIGHT — payment form ===== */}
       <div className="bg-canvas relative px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-        <div className="mx-auto sticky top-48 max-w-md">
+        {/* lg:mt-14 lines "Payment" up with "Your Plan" on the left */}
+        <div className="mx-auto sticky top-48 max-w-md lg:mt-14">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
             Payment
           </p>

@@ -1,4 +1,5 @@
-import { Check, Star } from "lucide-react";
+import { Check, RotateCcw, Star } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { getPlan, TRIAL_DAYS } from "@/lib/plans";
 
@@ -39,7 +40,7 @@ export default function PlanSummaryPanel({
                   : "border-white/15 bg-white/5 text-white hover:border-white/30"
               }`}
             >
-              {p.originalPrice && (
+              {isActive && p.originalPrice && (
                 <span className="absolute -top-2 right-2 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
                   SAVE{" "}
                   {Math.round(
@@ -91,7 +92,7 @@ export default function PlanSummaryPanel({
         </ul>
       </div>
 
-      {/* testimonial */}
+      {/* from the team (a team member, not a customer review) */}
       <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
         <div className="flex gap-0.5">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -103,55 +104,42 @@ export default function PlanSummaryPanel({
           ))}
         </div>
         <p className="mt-3 text-sm leading-relaxed text-white/90">
-          &ldquo;{plan.testimonial.quote}&rdquo;
+          {plan.teamMember.intro}
         </p>
         <div className="mt-4 flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-action-tint-bg text-[11px] font-bold text-action">
-            {plan.testimonial.name[0]}
-          </div>
+          <Image
+            src={plan.teamMember.photo}
+            alt=""
+            width={64}
+            height={64}
+            className="h-8 w-8 rounded-full object-cover"
+          />
           <div>
-            <p className="text-xs font-semibold">{plan.testimonial.name}</p>
+            <p className="text-xs font-semibold">{plan.teamMember.name}</p>
             <p className="text-[11px] text-white/40">
-              {plan.testimonial.handle}
+              {plan.teamMember.detail}
             </p>
           </div>
         </div>
       </div>
 
-      {/* trust stats */}
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/40">
-            Trustpilot
-          </p>
-          <p className="mt-1 font-heading text-xl font-bold">4.6 / 5</p>
-          <p className="mt-1 text-[11px] text-white/40">328 reviews</p>
-        </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/40">
-            Active Clients
-          </p>
-          <p className="mt-1 font-heading text-xl font-bold">1,600+</p>
-          <p className="mt-1 text-[11px] text-white/40">
-            Brands, Creators &amp; Agencies
-          </p>
-        </div>
-      </div>
-
       {/* guarantee */}
       <div className="mt-5 flex items-center gap-3 rounded-2xl border-2 border-dashed border-success/30 bg-success/10 p-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success text-xs font-bold text-white">
-          30
-          <br />
-          DAY
+        <div
+          aria-hidden
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success text-white"
+        >
+          <RotateCcw size={30} strokeWidth={1.75} />
+          <span className="absolute text-[13px] font-bold leading-none">$</span>
         </div>
         <div>
           <p className="text-sm font-semibold text-white">
-            30-day money-back guarantee
+            One money-back promise
           </p>
           <p className="mt-0.5 text-xs text-white/50">
-            Not happy with your growth? We&apos;ll refund every dollar. No
-            contracts, cancel anytime.
+            Cancel anytime and we&apos;ll refund your most recent payment.
+            Automatically, whether it&apos;s your first paid month or any month
+            after.
           </p>
         </div>
       </div>

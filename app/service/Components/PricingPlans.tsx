@@ -24,8 +24,6 @@ interface PlanCard {
   followers: string;
   features: PlanFeature[];
   featured?: boolean;
-  /** The earlier monthly price, shown struck through next to today's. */
-  wasPrice: number;
 }
 
 // Price + name come from lib/plans.ts (same source as signup/payment), so the
@@ -35,7 +33,6 @@ const PLANS: PlanCard[] = [
     slug: "grow",
     tagline: "For accounts ready to build steady, sustainable momentum.",
     followers: "150–500+ followers",
-    wasPrice: 139,
     features: [
       { text: "Your personal Brand Manager." },
       { text: "Consistent, daily outreach." },
@@ -47,7 +44,6 @@ const PLANS: PlanCard[] = [
     slug: "scale",
     tagline: "For brands ready to move faster and dominate their niche.",
     followers: "250–800+ followers",
-    wasPrice: 199,
     featured: true,
     features: [
       { text: "Your own Senior Brand Manager." },
@@ -121,7 +117,8 @@ export default function PricingPlans() {
     <div ref={rootRef}>
       <div className="mx-auto mt-14 grid max-w-4xl grid-cols-1 items-stretch gap-6 md:grid-cols-2 md:gap-8">
         {PLANS.map((plan) => {
-          const { name, price } = getPlan(plan.slug);
+          const { name, price, originalPrice } = getPlan(plan.slug);
+          const wasPrice = originalPrice ?? price;
           const featured = plan.featured;
 
           return (
@@ -156,10 +153,10 @@ export default function PricingPlans() {
               <div className="mt-6">
                 <div className="flex items-baseline gap-1.5">
                   <s
-                    aria-label={`was $${plan.wasPrice} a month`}
+                    aria-label={`was $${wasPrice} a month`}
                     className="mr-1 text-lg font-medium leading-none text-muted decoration-2"
                   >
-                    ${plan.wasPrice}
+                    ${wasPrice}
                   </s>
                   <span className="text-5xl font-bold leading-none -tracking-[0.04em] text-ink">
                     ${price}
@@ -167,7 +164,7 @@ export default function PricingPlans() {
                   <span className="text-sm text-secondary">/month</span>
                 </div>
                 <p className="mt-2 text-sm font-semibold text-success">
-                  You save ${plan.wasPrice - price} every month.
+                  You save ${wasPrice - price} every month.
                 </p>
               </div>
 

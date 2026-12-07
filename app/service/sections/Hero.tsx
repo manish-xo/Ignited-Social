@@ -55,7 +55,7 @@ const FLOATING_PILLS: FloatingPill[] = [
     iconBg: "bg-gradient-to-br from-emerald-400 to-green-600",
     title: "+1,248 followers",
     caption: "this month",
-    position: "top-[6%] -left-[6%] sm:-left-[18%]",
+    position: "top-[6%] right-full -mr-9",
     duration: "7s",
     delay: "0s",
   },
@@ -63,7 +63,7 @@ const FLOATING_PILLS: FloatingPill[] = [
     icon: ShieldCheck,
     iconBg: "bg-gradient-to-br from-sky-400 to-blue-600",
     title: "Real people, no bots",
-    position: "top-[24%] -right-[4%] sm:-right-[16%]",
+    position: "top-[24%] left-full -ml-4",
     duration: "8s",
     delay: "-2s",
   },
@@ -72,7 +72,7 @@ const FLOATING_PILLS: FloatingPill[] = [
     iconBg: "bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600",
     title: "Daily outreach handled",
     caption: "by your Brand Manager",
-    position: "top-[50%] -left-[24%]",
+    position: "top-[58%] right-full -mr-9",
     duration: "9s",
     delay: "-4s",
   },
@@ -81,7 +81,7 @@ const FLOATING_PILLS: FloatingPill[] = [
     iconBg: "bg-gradient-to-br from-orange-400 to-rose-500",
     title: "Engagement 3.2×",
     caption: "vs. last quarter",
-    position: "bottom-[18%] -right-[4%] sm:-right-[14%]",
+    position: "bottom-[18%] left-full -ml-4",
     duration: "7.5s",
     delay: "-1s",
   },
@@ -89,7 +89,7 @@ const FLOATING_PILLS: FloatingPill[] = [
     icon: BarChart3,
     iconBg: "bg-gradient-to-br from-violet-400 to-indigo-600",
     title: "Live growth dashboard",
-    position: "bottom-[4%] -left-[4%] sm:-left-[12%]",
+    position: "bottom-[4%] right-full -mr-9",
     duration: "8.5s",
     delay: "-3s",
   },
@@ -184,13 +184,14 @@ const Hero = () => {
           </div>
 
           {/* RIGHT — video (hosted on ImageKit, see HeroVideo) */}
-          <div className="relative mx-auto w-full max-w-[20rem] md:ml-auto md:mr-0">
+          <div className="relative mx-auto w-full max-w-[20rem] md:ml-auto md:mr-0 lg:mr-28">
             <div className="relative aspect-[9/16] overflow-hidden rounded-2xl bg-ink/5 shadow-lg">
               <HeroVideo />
             </div>
 
-            {/* floating pills — some straddle the frame edge. Hidden on
-                phones (below sm) to keep scrolling smooth there. */}
+            {/* floating pills — they sit outside the video, just touching its
+                edge. Hidden on phones (below sm) to keep scrolling smooth,
+                and from md to lg, where there's no room beside the video. */}
             {FLOATING_PILLS.map(
               ({
                 icon: Icon,
@@ -203,7 +204,7 @@ const Hero = () => {
               }) => (
                 <div
                   key={title}
-                  className={`absolute z-10 hidden sm:block ${position}`}
+                  className={`absolute z-10 hidden sm:block md:hidden lg:block ${position}`}
                 >
                   <div
                     className="animate-hero-float flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/70 bg-white/90 py-1 pl-1 pr-2.5 shadow-[0_6px_16px_-6px_rgba(34,31,27,0.25)] backdrop-blur-md"

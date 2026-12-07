@@ -37,11 +37,9 @@ const inputClass =
 
 export default function PaymentForm({
   plan,
-  planName,
   price,
   username: usernameFromServer,
   signupEmail,
-  trialDays,
   firstChargeLabel,
   paypalPlanId,
 }: PaymentFormProps) {
@@ -153,30 +151,27 @@ export default function PaymentForm({
         </select>
       </div>
 
-      {/* What they pay and when */}
-      <div className="divide-y divide-border rounded-xl border border-border bg-white text-sm">
-        <div className="flex items-center justify-between px-4 py-3.5">
-          <div>
-            <p className="font-semibold text-ink">Due today</p>
-            <p className="text-xs text-muted">
-              {trialDays}-day free trial of {planName}
-            </p>
-          </div>
-          <p className="font-heading text-lg font-bold text-ink">$0.00</p>
+      {/* What they pay and when: one box, three lines */}
+      <dl className="space-y-2 rounded-xl border border-border bg-white px-4 py-3 text-sm">
+        <div className="flex items-baseline justify-between gap-4 border-b border-border pb-1.5">
+          <dt className="font-semibold text-ink">Due today</dt>
+          <dd className="font-heading text-lg font-bold text-ink">$0</dd>
         </div>
-        <div className="flex items-center justify-between px-4 py-3.5">
-          <div>
-            <p className="font-medium text-ink">Then {planName}, monthly</p>
-            <p className="text-xs text-muted">
-              First charge {firstChargeLabel} unless you cancel before
-            </p>
-          </div>
-          <p className="font-medium text-ink">
-            ${price.toFixed(2)}
-            <span className="text-xs font-normal text-muted">/mo</span>
-          </p>
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-secondary">
+            First payment <span className="text-muted">•</span>{" "}
+            {firstChargeLabel}
+          </dt>
+          <dd className="font-medium text-ink">${price}</dd>
         </div>
-      </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-secondary">Monthly after that</dt>
+          <dd className="font-medium text-ink">
+            ${price}
+            <span className="text-xs font-normal text-muted">/month</span>
+          </dd>
+        </div>
+      </dl>
 
       {error && (
         <p className="rounded-lg bg-danger/10 px-3 py-2.5 text-sm text-danger">

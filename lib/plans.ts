@@ -7,14 +7,32 @@ export interface BothPlans {
   slug: "grow" | "scale";
   name: string;
   price: number;
+  /** The earlier monthly price: shown struck through and used for the "Save %" badge. */
   originalPrice?: number;
   features: PlanFeature[];
-  testimonial: {
-    quote: string;
-    name: string;
-    handle: string;
-  };
+  /** The team member introduced under the plan. Not a customer review. */
+  teamMember: TeamMember;
 }
+
+export interface TeamMember {
+  name: string;
+  /** Instagram username and follower count, shown under the name. */
+  detail: string;
+  /** Path under /public. */
+  photo: string;
+  /** A plain introduction in our own words (not a quote from him). */
+  intro: string;
+}
+
+// Abhay is on the Ignited team, so he's introduced as a team member:
+// no star rating and no quote marks, which would read as a customer review.
+const ABHAY: TeamMember = {
+  name: "Abhay",
+  detail: "@oye.abhay · 74.7k followers",
+  photo: "/abay.jpg",
+  intro:
+    "“3 months in and our account has already gained 1,100 organic followers. I think that's pretty impressive!”",
+};
 
 /** Free days before the first charge. Must match the PayPal plans' TRIAL cycle. */
 export const TRIAL_DAYS = 7;
@@ -24,6 +42,7 @@ export const BothPlan: Record<string, BothPlans> = {
     slug: "grow",
     name: "Grow",
     price: 97,
+    originalPrice: 139,
     features: [
       { text: "Consistent, organic follower growth" },
       { text: "Estimated 150–500+ followers per month" },
@@ -34,36 +53,25 @@ export const BothPlan: Record<string, BothPlans> = {
       { text: "Core audience targeting" },
       { text: "30-day money-back guarantee" },
     ],
-    testimonial: {
-      quote:
-        "3 months in and our account has already gained 1,100 organic followers. I think that's pretty impressive!",
-      name: "David",
-      handle: "@echoic_audio · 10.5k followers",
-    },
+    teamMember: ABHAY,
   },
 
   scale: {
     slug: "scale",
     name: "Scale",
     price: 147,
-    originalPrice: 379,
+    originalPrice: 199,
     features: [
       { text: "Accelerated, higher-volume growth" },
-      { text: "Estimated 250–800+ followers per month" },
-      {
-        text: "Dedicated Senior Growth Manager",
-        note: "Support via email, phone, or video call",
-      },
+      { text: "Estimated 250–800 followers per month" },
+      { text: "Dedicated Senior Brand Manager" },
       { text: "Advanced audience targeting" },
-      { text: "Strategic content review" },
-      { text: "30-day money-back guarantee" },
+      { text: "Tailored content plan and weekly reviews" },
+      {
+        text: "A review of your offer, landing page and path to purchase",
+      },
     ],
-    testimonial: {
-      quote:
-        "3 months in and our account has already gained 1,100 organic followers. I think that's pretty impressive!",
-      name: "David",
-      handle: "@echoic_audio · 10.5k followers",
-    },
+    teamMember: ABHAY,
   },
 };
 
