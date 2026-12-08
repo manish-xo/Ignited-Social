@@ -16,8 +16,10 @@ interface PaymentFormProps {
   /** The email they signed up with (from the checkout cookie), if known. */
   signupEmail: string;
   trialDays: number;
-  /** When PayPal takes the first payment, e.g. "Dec 1, 2026". */
+  /** When PayPal takes the first payment, e.g. "15 Dec". */
   firstChargeLabel: string;
+  /** The same date with the year, e.g. "Dec 15, 2026". */
+  cancelByLabel: string;
   paypalPlanId: string;
 }
 
@@ -37,10 +39,12 @@ const inputClass =
 
 export default function PaymentForm({
   plan,
+  planName,
   price,
   username: usernameFromServer,
   signupEmail,
   firstChargeLabel,
+  cancelByLabel,
   paypalPlanId,
 }: PaymentFormProps) {
   const router = useRouter();
@@ -152,26 +156,34 @@ export default function PaymentForm({
       </div>
 
       {/* What they pay and when: one box, three lines */}
-      <dl className="space-y-2 rounded-xl border border-border bg-white px-4 py-3 text-sm">
-        <div className="flex items-baseline justify-between gap-4 border-b border-border pb-1.5">
-          <dt className="font-semibold text-ink">Due today</dt>
-          <dd className="font-heading text-lg font-bold text-ink">$0</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-secondary">
-            First payment <span className="text-muted">•</span>{" "}
-            {firstChargeLabel}
-          </dt>
-          <dd className="font-medium text-ink">${price}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-secondary">Monthly after that</dt>
-          <dd className="font-medium text-ink">
-            ${price}
-            <span className="text-xs font-normal text-muted">/month</span>
-          </dd>
-        </div>
-      </dl>
+      <div>
+        <dl className="space-y-1.5 rounded-xl border border-border bg-  white px-4 py-3 text-sm">
+          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-1.5">
+            <dt className="font-semibold text-ink">Due today</dt>
+            <dd className="font-heading text-lg font-bold text-ink">$0</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-secondary">
+              First payment <span className="text-muted">•</span>{" "}
+              {firstChargeLabel}
+            </dt>
+            <dd className="font-medium text-ink">${price}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-secondary">Monthly after that</dt>
+            <dd className="font-medium text-ink">
+              ${price}
+              <span className="text-xs font-normal text-muted">/month</span>
+            </dd>
+          </div>
+        </dl>
+        {/* Sits right under the box so it reads as part of it */}
+        <p className="mt-2 text-center text-xs text-muted">
+          Cancel before{" "}
+          <span className="font-semibold text-ink">{cancelByLabel}</span>
+          {` and you won't be charged.`}
+        </p>
+      </div>
 
       {error && (
         <p className="rounded-lg bg-danger/10 px-3 py-2.5 text-sm text-danger">
@@ -179,17 +191,7 @@ export default function PaymentForm({
         </p>
       )}
 
-      {!formValid && (
-        <p className="text-center text-xs text-muted">
-          Add your name{knownEmail ? "" : " and email"} above to continue.
-        </p>
-      )}
-
       <div>
-        <p className="mb-2 text-xs text-muted">
-          You&apos;ll approve the subscription in a PayPal window. Pay with your
-          PayPal account or a card.
-        </p>
         <div
           className={
             !formValid || submitting ? "pointer-events-none opacity-40" : ""

@@ -4,9 +4,9 @@ import {
   ShieldCheck,
   ArrowRight,
   Lock,
-  Undo2,
   FileX,
   RotateCcw,
+  Clock,
   Star,
 } from "lucide-react";
 import { getPlan } from "@/lib/plans";
@@ -173,7 +173,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
             </div>
             <div>
               <p className="text-sm font-semibold text-white">
-                One money-back promise
+                Our money-back promise
               </p>
               <p className="mt-0.5 text-xs text-white/50">
                 Cancel anytime and we&apos;ll refund your most recent payment.
@@ -201,12 +201,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
 
           <Signupform plan={plan.slug as "grow" | "scale"} />
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted">
             <span className="flex items-center gap-1">
               <Lock size={12} /> SSL secured
-            </span>
-            <span className="flex items-center gap-1">
-              <Undo2 size={12} /> 30-day guarantee
             </span>
             <span className="flex items-center gap-1">
               <FileX size={12} /> No contracts
@@ -214,14 +211,21 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
           </div>
 
           {/* what happens after checkout */}
-          <div className="mt-8 rounded-2xl border border-border bg-white px-4 py-3.5 text-center">
-            <p className="text-sm font-semibold text-ink">
-              About 10 minutes to get started.
-            </p>
-            <p className="mt-0.5 text-xs text-secondary sm:whitespace-nowrap lg:whitespace-normal xl:whitespace-nowrap">
-              After checkout, tell your manager about your account and who you
-              want to reach.
-            </p>
+          <div className="mt-6 flex items-center gap-3 border-t border-border pt-6">
+            <div
+              aria-hidden
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action-tint-bg text-action"
+            >
+              <Clock size={17} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                About 10 minutes to get started.
+              </p>
+              <p className="mt-0.5 text-xs text-secondary">
+                After checkout, brief your manager on your account.
+              </p>
+            </div>
           </div>
         </div>
       </div>

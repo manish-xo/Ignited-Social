@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { Lock, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Lock, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { getPlan, TRIAL_DAYS } from "@/lib/plans";
 import PlanSummaryPanel from "@/components/payment/PlanSummaryPanel";
 import PaymentForm from "./PaymentForm";
@@ -29,6 +30,12 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
     day: "2-digit",
     month: "short",
   });
+  // The trial runs until the first charge, e.g. "Dec 15, 2026".
+  const cancelByLabel = firstCharge.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
@@ -48,6 +55,13 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
       <div className="bg-canvas relative px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
         {/* lg:mt-14 lines "Payment" up with "Your Plan" on the left */}
         <div className="mx-auto sticky top-48 max-w-md lg:mt-14">
+          {/* On desktop it floats above the label so the alignment holds */}
+          <Link
+            href={`/signup?plan=${plan.slug}`}
+            className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-secondary transition-colors hover:text-ink lg:absolute lg:-top-11 lg:left-0 lg:mb-0"
+          >
+            <ArrowLeft size={15} /> Back
+          </Link>
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
             Payment
           </p>
@@ -72,6 +86,7 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
             signupEmail={email}
             trialDays={TRIAL_DAYS}
             firstChargeLabel={firstChargeLabel}
+            cancelByLabel={cancelByLabel}
             paypalPlanId={getPaypalPlanId(plan.slug as "grow" | "scale")}
           />
 
@@ -81,9 +96,6 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
             </span>
             <span className="flex items-center gap-1">
               <RotateCcw size={12} /> Cancel anytime from your dashboard
-            </span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck size={12} /> 30-day guarantee
             </span>
           </div>
         </div>

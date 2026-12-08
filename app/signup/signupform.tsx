@@ -139,13 +139,19 @@ const Signupform = ({ plan }: SignupFormProps) => {
           )}
         </Field>
 
-        <FieldDescription className="text-center">
+        <FieldDescription className="text-center last:-mt-5">
           By continuing, you agree to our{" "}
-          <a href="/terms" className="text-action underline">
+          <a
+            href="/Legal&Trust/Terms"
+            className="text-action underline"
+          >
             Terms
           </a>{" "}
           and{" "}
-          <a href="/privacy" className="text-action underline">
+          <a
+            href="/Legal&Trust/Privacy"
+            className="text-action underline"
+          >
             Privacy Policy
           </a>
           .

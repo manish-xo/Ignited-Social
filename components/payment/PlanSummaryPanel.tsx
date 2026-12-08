@@ -134,7 +134,7 @@ export default function PlanSummaryPanel({
         </div>
         <div>
           <p className="text-sm font-semibold text-white">
-            One money-back promise
+            Our money-back promise
           </p>
           <p className="mt-0.5 text-xs text-white/50">
             Cancel anytime and we&apos;ll refund your most recent payment.

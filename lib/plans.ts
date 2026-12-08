@@ -46,12 +46,9 @@ export const BothPlan: Record<string, BothPlans> = {
     features: [
       { text: "Consistent, organic follower growth" },
       { text: "Estimated 150–500+ followers per month" },
-      {
-        text: "Dedicated Growth Manager",
-        note: "Support via email, phone, or video call",
-      },
+      { text: "A dedicated Brand Manager" },
       { text: "Core audience targeting" },
-      { text: "30-day money-back guarantee" },
+      { text: "Tailored content plan" },
     ],
     teamMember: ABHAY,
   },
