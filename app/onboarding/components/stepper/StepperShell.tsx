@@ -13,6 +13,8 @@ import { StepperProvider, useStepper } from "./StepperContext";
 export interface StepDefinition {
   id: string;
   Component: ComponentType;
+  /** Return true to pass over this step, given the answers so far. */
+  skip?: (formData: Record<string, unknown>) => boolean;
 }
 
 interface StepperShellProps {
@@ -30,7 +32,13 @@ export default function StepperShell({
     <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
       <div className="w-full max-w-xl">
         {logo && <div className="mb-6 flex justify-center">{logo}</div>}
-        <StepperProvider totalSteps={steps.length} onComplete={onComplete}>
+        <StepperProvider
+          totalSteps={steps.length}
+          onComplete={onComplete}
+          shouldSkip={(index, formData) =>
+            steps[index]?.skip?.(formData) ?? false
+          }
+        >
           {() => <StepperCard steps={steps} />}
         </StepperProvider>
       </div>

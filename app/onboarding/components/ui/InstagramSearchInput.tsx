@@ -389,12 +389,14 @@ export default function InstagramSearchInput({
         </div>
       )}
 
-      <p className="mt-2 text-xs text-muted">
-        {values.length}/{max}
-        {type === "account" && " · pick accounts from the search results"}
-        {type === "location" && " · pick places from the search results"}
-        {type === "hashtag" && " · press Enter to add your own tag"}
-      </p>
+      {/* The hashtags step shows no counter line. */}
+      {type !== "hashtag" && (
+        <p className="mt-2 text-xs text-muted">
+          {values.length}/{max}
+          {type === "account" && " · pick accounts from the search results"}
+          {type === "location" && " · pick places from the search results"}
+        </p>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@
 // browser. Uses Web Crypto so it works in both the proxy and route handlers.
 
 import type { NextRequest, NextResponse } from "next/server";
+import { UPSELL_AND_ADDONS_ENABLED } from "./config";
 
 export const FLOW_COOKIE = "sts_flow";
 const MAX_AGE_SECONDS = 60 * 60 * 24; // finish the funnel within a day
@@ -127,6 +128,14 @@ async function verify(token: string): Promise<FlowState | null> {
       return null;
     }
     if (!FLOW_STAGES.includes(data.stage)) return null;
+    // Upsell and add-ons are switched off: anyone who has paid is treated as
+    // past both steps, so they land on "Setup complete".
+    if (
+      !UPSELL_AND_ADDONS_ENABLED &&
+      (data.stage === "paid" || data.stage === "upsell_done")
+    ) {
+      data.stage = "addons_done";
+    }
     delete data.exp;
     return data as FlowState;
   } catch {

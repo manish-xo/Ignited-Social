@@ -23,7 +23,13 @@ export default function InstagramGoalsStep() {
 
   useEffect(() => {
     setStepValid(selected.length > 0);
-    updateFormData({ goals: selected });
+    // With one goal the "which matters most" step is skipped, so that goal
+    // is the priority. Otherwise the next step decides.
+    updateFormData(
+      selected.length === 1
+        ? { goals: selected, priorityGoal: selected[0] }
+        : { goals: selected },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 

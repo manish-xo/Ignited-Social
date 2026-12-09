@@ -8,11 +8,13 @@ import InstagramSearchInput from "../components/ui/InstagramSearchInput";
 export default function TargetHashtagsStep() {
   const { formData, updateFormData, setStepValid } = useStepper();
   const hashtags = (formData.targetHashtags as string[]) ?? [];
+  const wantsManagerHelp = (formData.hashtagsNeedHelp as boolean) ?? false;
 
   useEffect(() => {
-    setStepValid(hashtags.length > 0);
+    // Asking the manager for help stands in for picking hashtags.
+    setStepValid(hashtags.length > 0 || wantsManagerHelp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hashtags]);
+  }, [hashtags, wantsManagerHelp]);
 
   return (
     <div>
@@ -34,14 +36,25 @@ export default function TargetHashtagsStep() {
       </div>
 
       <div className="mt-5">
-        <Accordion label="How hashtags help your growth">
+        <Accordion label="How hashtags help our search">
           <p>
-            Hashtags put your content in front of people actively browsing your
-            niche. A mix of broad and specific tags tends to work best — broad
-            ones for reach, specific ones for relevance.
+            Hashtags give us a place to start. We can find accounts and topics
+            your audience is interested in.
           </p>
         </Accordion>
       </div>
+
+      <label className="mt-5 flex cursor-pointer items-center gap-2.5 text-xs text-secondary">
+        <input
+          type="checkbox"
+          checked={wantsManagerHelp}
+          onChange={(e) =>
+            updateFormData({ hashtagsNeedHelp: e.target.checked })
+          }
+          className="h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-action"
+        />
+        I&apos;d like my manager&apos;s help to choose these.
+      </label>
     </div>
   );
 }

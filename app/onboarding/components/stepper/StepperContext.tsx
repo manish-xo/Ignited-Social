@@ -55,12 +55,16 @@ export function useStepper() {
 interface StepperProviderProps {
   totalSteps: number;
   onComplete: (formData: Record<string, unknown>) => void;
+  /** Says whether the step at `index` should be passed over, given the
+   *  answers so far. Checked when moving forward and when moving back. */
+  shouldSkip?: (index: number, formData: Record<string, unknown>) => boolean;
   children: (value: StepperContextValue) => ReactNode;
 }
 
 export function StepperProvider({
   totalSteps,
   onComplete,
+  shouldSkip,
   children,
 }: StepperProviderProps) {
   const [currentStep, setCurrentStep] = useState(0);
@@ -135,15 +139,27 @@ export function StepperProvider({
       }
       if (!allowed) return;
     }
-    const next = Math.min(currentStep + 1, totalSteps - 1);
+    let next = Math.min(currentStep + 1, totalSteps - 1);
+    // Pass over steps that don't apply (never the last one).
+    while (next < totalSteps - 1 && shouldSkip?.(next, formData)) next++;
     goNextInternal(next, currentStep === totalSteps - 1);
-  }, [beforeNextHook, currentStep, totalSteps, goNextInternal]);
+  }, [
+    beforeNextHook,
+    currentStep,
+    totalSteps,
+    goNextInternal,
+    shouldSkip,
+    formData,
+  ]);
 
   const goBack = useCallback(() => {
     setDirection("backward");
     resetStepOverrides();
-    setCurrentStep((prev) => Math.max(prev - 1, 0));
-  }, [resetStepOverrides]);
+    let prev = Math.max(currentStep - 1, 0);
+    // Pass over the same steps on the way back (never the first one).
+    while (prev > 0 && shouldSkip?.(prev, formData)) prev--;
+    setCurrentStep(prev);
+  }, [resetStepOverrides, currentStep, shouldSkip, formData]);
 
   const value = useMemo<StepperContextValue>(
     () => ({

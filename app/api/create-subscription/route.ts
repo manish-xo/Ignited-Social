@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { paypalSubscriptionSchema } from "@/schema/paypal-subscription";
 import { getPaypalPlanId } from "@/lib/paypal/plans";
 import { readFlow, writeFlow } from "@/lib/flow/session";
+import { UPSELL_AND_ADDONS_ENABLED } from "@/lib/flow/config";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -130,7 +131,8 @@ export const POST = async (req: NextRequest) => {
         { status: 500 },
       );
     }
-    // Payment verified with PayPal — unlock the upsell step (and lock /payment).
+    // Payment verified with PayPal — unlock the next step (and lock /payment):
+    // the upsell, or "Setup complete" while upsell and add-ons are switched off.
     return writeFlow(
       NextResponse.json({ customerId: subscriptionID, status: "active" }),
       {
@@ -138,7 +140,7 @@ export const POST = async (req: NextRequest) => {
         email: flow?.email ?? email,
         username: flow?.username ?? instagramUsername ?? "",
         plan,
-        stage: "paid",
+        stage: UPSELL_AND_ADDONS_ENABLED ? "paid" : "addons_done",
         subscriptionId: subscriptionID,
       },
     );

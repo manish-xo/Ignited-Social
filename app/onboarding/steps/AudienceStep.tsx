@@ -5,20 +5,22 @@ import { Check, ChevronDown } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useStepper } from "../components/stepper/StepperContext";
 
+// Each niche is paired with a close neighbour so more people recognise
+// their own account in the list.
 const NICHE_OPTIONS = [
-  "Finance",
-  "Fitness",
-  "Food",
-  "Health",
-  "Real Estate",
-  "Music",
-  "Entrepreneurship",
-  "Tech",
-  "Art",
-  "Photography",
-  "Skincare",
-  "Fashion",
-  "Beauty",
+  "Finance & Investing",
+  "Fitness & Training",
+  "Food & Drink",
+  "Health & Wellness",
+  "Real Estate & Property",
+  "Music & Audio",
+  "Business & Entrepreneurship",
+  "Tech & Software",
+  "Art & Design",
+  "Photography & Video",
+  "Skincare & Self-care",
+  "Fashion & Style",
+  "Beauty & Makeup",
   "Other",
 ];
 
@@ -28,14 +30,24 @@ export default function AudienceStep() {
   const [targetAudience, setTargetAudience] = useState<string>(
     (formData.targetAudience as string) ?? "",
   );
+  const [wantsManagerHelp, setWantsManagerHelp] = useState<boolean>(
+    (formData.audienceNeedsHelp as boolean) ?? false,
+  );
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   useEffect(() => {
-    const valid = niche.length > 0 && targetAudience.trim().length > 0;
+    // Asking the manager for help stands in for a description.
+    const valid =
+      niche.length > 0 &&
+      (targetAudience.trim().length > 0 || wantsManagerHelp);
     setStepValid(valid);
-    updateFormData({ niche, targetAudience });
+    updateFormData({
+      niche,
+      targetAudience,
+      audienceNeedsHelp: wantsManagerHelp,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [niche, targetAudience]);
+  }, [niche, targetAudience, wantsManagerHelp]);
 
   return (
     <div>
@@ -115,16 +127,33 @@ export default function AudienceStep() {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold text-ink">
-            Target audience
+          <label
+            htmlFor="target-audience"
+            className="mb-2 block text-sm font-semibold text-ink"
+          >
+            Who would you like to reach?
           </label>
           <textarea
+            id="target-audience"
             value={targetAudience}
             onChange={(e) => setTargetAudience(e.target.value)}
-            rows={3}
-            placeholder="Women in the USA and Canada who are interested in fitness and a healthy diet"
+            rows={5}
+            // The blank line keeps the example apart from the instruction.
+            placeholder={
+              "Describe the people you have in mind. A sentence or two is plenty.\n\nExample: “I photograph weddings in Denver and want to reach couples getting married here.”"
+            }
             className="w-full resize-none rounded-xl border border-action/40 bg-white px-3.5 py-3 text-sm text-ink placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-action/30"
           />
+
+          <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs text-secondary">
+            <input
+              type="checkbox"
+              checked={wantsManagerHelp}
+              onChange={(e) => setWantsManagerHelp(e.target.checked)}
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-action"
+            />
+            I&apos;d like my manager&apos;s help to narrow this down.
+          </label>
         </div>
       </div>
     </div>

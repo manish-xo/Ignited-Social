@@ -1,18 +1,50 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStepper } from "../components/stepper/StepperContext";
 import Accordion from "../components/ui/Accordion";
-import InstagramSearchInput from "../components/ui/InstagramSearchInput";
+import InstagramHandleInput, {
+  addInstagramHandle,
+} from "../components/ui/InstagramHandleInput";
+
+const MAX_ACCOUNTS = 50;
 
 export default function SimilarAccountsStep() {
-  const { formData, updateFormData, setStepValid } = useStepper();
+  const { formData, updateFormData, setStepValid, registerBeforeNext } =
+    useStepper();
   const accounts = (formData.similarAccounts as string[]) ?? [];
+  const wantsManagerHelp = (formData.accountsNeedHelp as boolean) ?? false;
+  // A handle typed in the box but not added yet.
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  // Set once Next has been accepted, so the check below isn't registered
+  // again while this step slides out.
+  const leaving = useRef(false);
 
   useEffect(() => {
-    setStepValid(accounts.length > 0);
+    // Next is also available with a handle still in the box: pressing it
+    // checks that handle first (see below).
+    // Asking the manager for help stands in for adding accounts.
+    setStepValid(
+      accounts.length > 0 || draft.trim().length > 0 || wantsManagerHelp,
+    );
+    if (leaving.current) return;
+
+    // Checked again before moving on: a handle left in the box is added if
+    // it is valid, and blocks Next with a message if it isn't.
+    registerBeforeNext(() => {
+      if (!draft.trim()) return accounts.length > 0 || wantsManagerHelp;
+      const result = addInstagramHandle(accounts, draft, MAX_ACCOUNTS);
+      if (result.error !== null) {
+        setError(result.error);
+        return false;
+      }
+      leaving.current = true;
+      updateFormData({ similarAccounts: result.values });
+      return true;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accounts]);
+  }, [accounts, draft, wantsManagerHelp]);
 
   return (
     <div>
@@ -25,12 +57,15 @@ export default function SimilarAccountsStep() {
       </p>
 
       <div className="mt-6">
-        <InstagramSearchInput
-          type="account"
+        <InstagramHandleInput
           values={accounts}
           onChange={(v) => updateFormData({ similarAccounts: v })}
-          max={50}
-          placeholder="Search accounts, e.g. fitnesscreator"
+          draft={draft}
+          onDraftChange={setDraft}
+          error={error}
+          onErrorChange={setError}
+          max={MAX_ACCOUNTS}
+          placeholder="Type a username, e.g. fitnesscreator"
         />
       </div>
 
@@ -52,6 +87,18 @@ export default function SimilarAccountsStep() {
           </ul>
         </Accordion>
       </div>
+
+      <label className="mt-5 flex cursor-pointer items-center gap-2.5 text-xs text-secondary">
+        <input
+          type="checkbox"
+          checked={wantsManagerHelp}
+          onChange={(e) =>
+            updateFormData({ accountsNeedHelp: e.target.checked })
+          }
+          className="h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-action"
+        />
+        I&apos;d like my manager&apos;s help to choose these.
+      </label>
     </div>
   );
 }

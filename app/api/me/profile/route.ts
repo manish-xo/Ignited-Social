@@ -16,9 +16,15 @@ export async function GET(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const signupId =
-    (user?.user_metadata?.signup_id as string | undefined) ??
-    (await readFlow(req))?.signupId;
+  // Someone in the middle of checkout is asking about the account they are
+  // signing up now, even if an older account is still logged in on this
+  // browser. So the checkout pass comes first until the account is created.
+  const flow = await readFlow(req);
+  const midCheckout = !!flow && flow.stage !== "account_created";
+  const userSignupId = user?.user_metadata?.signup_id as string | undefined;
+  const signupId = midCheckout
+    ? flow.signupId
+    : (userSignupId ?? flow?.signupId);
 
   if (!user && !signupId) {
     return NextResponse.json({ message: "Not signed in." }, { status: 401 });
@@ -42,10 +48,13 @@ export async function GET(req: NextRequest) {
     {
       username:
         signup?.instagram_username ??
-        (user?.user_metadata?.instagram_username as string | undefined) ??
+        (midCheckout
+          ? flow.username
+          : (user?.user_metadata?.instagram_username as string | undefined)) ??
         null,
       profilePicUrl: signup?.instagram_profile_pic || null,
     },
-    { headers: { "Cache-Control": "private, max-age=300" } },
+    // Not kept by the browser: the answer changes when the account does.
+    { headers: { "Cache-Control": "no-store" } },
   );
 }

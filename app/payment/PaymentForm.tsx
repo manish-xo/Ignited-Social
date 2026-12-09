@@ -7,6 +7,7 @@ import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useAppDispatch, useAppSelector } from "@/libs/store";
 import { setPayment } from "@/libs/dataslice";
 import FullScreenLoader from "@/components/Loader/FullScreenLoader";
+import { UPSELL_AND_ADDONS_ENABLED } from "@/lib/flow/config";
 
 interface PaymentFormProps {
   plan: "grow" | "scale";
@@ -248,8 +249,12 @@ export default function PaymentForm({
                     username,
                   });
                   // replace: Back mustn't return to the paid-for form.
+                  // With upsell and add-ons switched off, go straight to
+                  // "Setup complete".
                   router.replace(
-                    `/upsell/payment/success?${params.toString()}`,
+                    UPSELL_AND_ADDONS_ENABLED
+                      ? `/upsell/payment/success?${params.toString()}`
+                      : `/Addons/payment/complete?${new URLSearchParams({ plan, username }).toString()}`,
                   );
                 } catch (err) {
                   const message = axios.isAxiosError(err)

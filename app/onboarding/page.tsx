@@ -6,6 +6,7 @@ import { type StepDefinition } from "./components/stepper/StepperShell";
 import StepperShell from "./components/stepper/StepperShell";
 import { PlaceholderStep } from "./steps/PlaceholderStep";
 import InstagramGoalsStep from "./steps/InstagramGoalsStep";
+import PriorityGoalStep from "./steps/PriorityGoalStep";
 import AudienceStep from "./steps/AudienceStep";
 import LocationTargetingStep from "./steps/LocationTargetingStep";
 import SimilarAccountsStep from "./steps/SimilarAccountsStep";
@@ -29,6 +30,13 @@ import { showErrorToast } from "@/components/custom/Toaster/ErrorToast";
 // AudienceStep.tsx for the pattern to copy.
 const STEPS: StepDefinition[] = [
   { id: "goals", Component: InstagramGoalsStep },
+  // Part of the goals question: which of the picked goals comes first.
+  // With a single goal there is nothing to choose between, so it's skipped.
+  {
+    id: "priority-goal",
+    Component: PriorityGoalStep,
+    skip: (formData) => ((formData.goals as string[]) ?? []).length < 2,
+  },
   { id: "audience", Component: AudienceStep },
   // Steps 3–14: replace these placeholders one at a time as you build
   // each real step component.
