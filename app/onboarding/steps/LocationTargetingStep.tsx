@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useStepper } from "../components/stepper/StepperContext";
 import Accordion from "../components/ui/Accordion";
-import InstagramSearchInput from "../components/ui/InstagramSearchInput";
+import LocationSearchInput from "../components/ui/LocationSearchInput";
 
 type Scope = "local" | "local-plus-national";
 
@@ -30,8 +30,7 @@ export default function LocationTargetingStep() {
       </p>
 
       <div className="mt-6">
-        <InstagramSearchInput
-          type="location"
+        <LocationSearchInput
           values={locations}
           onChange={(v) => updateFormData({ locations: v })}
           max={20}

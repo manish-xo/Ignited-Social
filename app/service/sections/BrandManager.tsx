@@ -74,6 +74,9 @@ const BrandManager = () => {
           helps you work through the difficult decisions.
         </p> */}
       </div>
+      {/* The chat speaks up when the visitor scrolls to here (see
+          app/hello/ChatWidget.tsx). Takes no space and shows nothing. */}
+      <div data-chat-prompt aria-hidden />
     </section>
   );
 };

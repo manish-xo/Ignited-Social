@@ -51,9 +51,9 @@ export default async function PaymentCompletePage({
             Setup complete.
           </h1>
           <p className="mt-3 text-sm text-secondary">
-            Your subscription is active and your growth manager has your
-            campaign queued up. One step left — let's get your dashboard ready
-            so you can follow progress from day one.
+            Your subscription is active and your brand manager has your campaign
+            queued up. One step left — let's get your dashboard ready so you can
+            follow progress from day one.
           </p>
 
           <div className="mt-6 rounded-2xl bg-[#efe9df] p-5 text-left">

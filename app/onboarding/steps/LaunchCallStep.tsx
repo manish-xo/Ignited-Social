@@ -65,7 +65,7 @@ export default function LaunchCallStep() {
         Book your launch call
       </h1>
       <p className="text-md mt-3 text-center text-secondary">
-        Your growth manager will walk you through your strategy and get your
+        Your brand manager will walk you through your strategy and get your
         campaign started.
       </p>
 
@@ -79,7 +79,7 @@ export default function LaunchCallStep() {
       </div>
 
       <p className="mt-4 text-center text-sm text-secondary">
-        Your growth preferences are saved. Book a quick call with your growth
+        Your growth preferences are saved. Book a quick call with your brand
         manager to lock in your strategy and get your campaign moving.
       </p>
 

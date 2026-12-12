@@ -1,20 +1,48 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStepper } from "../components/stepper/StepperContext";
 import Accordion from "../components/ui/Accordion";
-import InstagramSearchInput from "../components/ui/InstagramSearchInput";
+import HashtagInput, { addHashtag } from "../components/ui/HashtagInput";
+
+const MAX_HASHTAGS = 50;
 
 export default function TargetHashtagsStep() {
-  const { formData, updateFormData, setStepValid } = useStepper();
+  const { formData, updateFormData, setStepValid, registerBeforeNext } =
+    useStepper();
   const hashtags = (formData.targetHashtags as string[]) ?? [];
   const wantsManagerHelp = (formData.hashtagsNeedHelp as boolean) ?? false;
+  // A hashtag typed in the box but not added yet.
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  // Set once Next has been accepted, so the check below isn't registered
+  // again while this step slides out.
+  const leaving = useRef(false);
 
   useEffect(() => {
-    // Asking the manager for help stands in for picking hashtags.
-    setStepValid(hashtags.length > 0 || wantsManagerHelp);
+    // Asking the manager for help stands in for picking hashtags. Next is
+    // also available with a hashtag still in the box: pressing it checks
+    // that hashtag first (see below).
+    setStepValid(
+      hashtags.length > 0 || draft.trim().length > 0 || wantsManagerHelp,
+    );
+    if (leaving.current) return;
+
+    // Checked again before moving on: a hashtag left in the box is added if
+    // it is valid, and blocks Next with a message if it isn't.
+    registerBeforeNext(() => {
+      if (!draft.trim()) return hashtags.length > 0 || wantsManagerHelp;
+      const result = addHashtag(hashtags, draft, MAX_HASHTAGS);
+      if (result.error !== null) {
+        setError(result.error);
+        return false;
+      }
+      leaving.current = true;
+      updateFormData({ targetHashtags: result.values });
+      return true;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hashtags, wantsManagerHelp]);
+  }, [hashtags, draft, wantsManagerHelp]);
 
   return (
     <div>
@@ -26,12 +54,15 @@ export default function TargetHashtagsStep() {
       </p>
 
       <div className="mt-6">
-        <InstagramSearchInput
-          type="hashtag"
+        <HashtagInput
           values={hashtags}
           onChange={(v) => updateFormData({ targetHashtags: v })}
-          max={50}
-          placeholder="Search hashtags, e.g. fitnessmotivation"
+          draft={draft}
+          onDraftChange={setDraft}
+          error={error}
+          onErrorChange={setError}
+          max={MAX_HASHTAGS}
+          placeholder="Type a hashtag, e.g. fitnessmotivation"
         />
       </div>
 

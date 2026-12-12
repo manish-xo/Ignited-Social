@@ -10,6 +10,7 @@ import "lenis/dist/lenis.css";
 import Providers from "@/libs/ReduxProvider";
 import { Toaster } from "sonner";
 import { siteUrl } from "@/lib/site-url";
+import SiteChat from "@/components/chat/SiteChat";
 
 const SITE_NAME = "Ignited Social";
 const DEFAULT_TITLE =
@@ -70,6 +71,8 @@ export default function RootLayout({
           <LenisProvider>
             {children}
             <Toaster />
+            {/* Tidio chat bubble; picks its own pages */}
+            <SiteChat />
           </LenisProvider>
           {/* <Footer /> */}
         </Providers>

@@ -96,7 +96,7 @@ export default function ConnectInstagramStep() {
         Connect Your Instagram
       </h1>
       <p className="text-md mt-3 text-center text-secondary">
-        Enter the password for the account we'll be growing. Your growth manager
+        Enter the password for the account we'll be growing. Your brand manager
         will use it to securely log in and begin your campaign.
       </p>
 
@@ -110,16 +110,18 @@ export default function ConnectInstagramStep() {
         </span>
 
         <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-action text-lg font-bold text-white">
-            Y
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-action text-[1.5rem] font-bold text-white">
+            Ig
           </div>
-          <p className="mt-1.5 text-xs font-medium text-secondary">YourBrand</p>
+          <p className="mt-1.5 text-xs font-medium text-secondary">
+            Ignited Social
+          </p>
         </div>
       </div>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-muted">
         Your credentials are protected with 256-bit encryption and are only used
-        by your dedicated growth manager. We never share your login with third
+        by your dedicated brand manager. We never share your login with third
         parties.
       </p>
 

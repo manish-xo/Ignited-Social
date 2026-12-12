@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
 import { useStepper } from "../components/stepper/StepperContext";
 
 /** Saved as `priorityGoal` when the customer says no goal comes first. */
@@ -12,7 +11,7 @@ export const GOALS_MATTER_EQUALLY = "equal";
  * Only shown when two or more goals were picked (see `skip` in page.tsx).
  */
 export default function PriorityGoalStep() {
-  const { formData, updateFormData, setStepValid, goNext } = useStepper();
+  const { formData, updateFormData, setStepValid } = useStepper();
   const goals = (formData.goals as string[]) ?? [];
 
   const [priority, setPriority] = useState<string>(() => {
@@ -27,14 +26,11 @@ export default function PriorityGoalStep() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priority]);
 
-  const isEqual = priority === GOALS_MATTER_EQUALLY;
-
-  // "They matter equally" is the skip: record it and move straight on.
-  const skipAsEqual = () => {
-    setPriority(GOALS_MATTER_EQUALLY);
-    updateFormData({ priorityGoal: GOALS_MATTER_EQUALLY });
-    goNext();
-  };
+  // "They matter equally" sits in the list as the last option.
+  const options = [
+    ...goals.map((goal) => ({ value: goal, label: goal })),
+    { value: GOALS_MATTER_EQUALLY, label: "They matter equally" },
+  ];
 
   return (
     <div>
@@ -42,19 +38,18 @@ export default function PriorityGoalStep() {
         Which goal matters most to you right now?
       </h1>
       <p className="text-md mt-3 text-center text-secondary">
-        Pick one if you have a clear priority. You can skip this if they matter
-        equally.
+        Pick one if you have a clear priority, or tell us they matter equally.
       </p>
 
       <p className="mt-6 text-xs text-secondary">Choose one to continue.</p>
       <div className="mt-2 space-y-2.5">
-        {goals.map((goal) => {
-          const isSelected = priority === goal;
+        {options.map(({ value, label }) => {
+          const isSelected = priority === value;
           return (
             <button
-              key={goal}
+              key={value}
               type="button"
-              onClick={() => setPriority(goal)}
+              onClick={() => setPriority(value)}
               className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm font-[500] transition-colors ${
                 isSelected
                   ? "border-action bg-action-tint-bg text-ink"
@@ -70,22 +65,12 @@ export default function PriorityGoalStep() {
                   <span className="h-2 w-2 rounded-full bg-action" />
                 )}
               </span>
-              {goal}
+              {label}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-6 flex justify-end">
-        <button
-          type="button"
-          onClick={skipAsEqual}
-          className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-action hover:underline"
-        >
-          {isEqual && <Check size={12} />}
-          They matter equally
-        </button>
-      </div>
     </div>
   );
 }
