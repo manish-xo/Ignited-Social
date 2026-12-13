@@ -52,6 +52,22 @@ export default function InstagramAvatar({
     setFailed(false);
   }, [src]);
 
+  // No saved picture at all: signup only stores one when the handle was
+  // picked from the suggestions, not when it was typed in full. Look the
+  // account up once so the real picture still shows instead of a letter.
+  useEffect(() => {
+    if (src || !handle || handle === "?") return;
+    let cancelled = false;
+    fetchFreshPicture(handle).then((fresh) => {
+      if (cancelled || !fresh) return;
+      setRefreshed(true); // this lookup counts as the one retry
+      setCurrent(fresh);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [src, handle]);
+
   const handleError = async () => {
     if (!refreshed && handle) {
       setRefreshed(true);

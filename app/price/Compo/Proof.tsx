@@ -107,8 +107,8 @@ const Proof = () => {
         </div>
 
         <div className="mt-8 mx-auto grid max-w-5xl gap-6 lg:grid-cols-3">
-          {FEATURED.map((handle) =>
-            testimonials.find((t) => t.handle === handle)!,
+          {FEATURED.map(
+            (handle) => testimonials.find((t) => t.handle === handle)!,
           ).map((t, i) => (
             <div
               key={i}

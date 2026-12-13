@@ -1,7 +1,7 @@
 import { Check, RotateCcw, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { getPlan, TRIAL_DAYS } from "@/lib/plans";
+import { getPlan, savingsPercent, TRIAL_DAYS } from "@/lib/plans";
 
 interface PlanSummaryPanelProps {
   plan: ReturnType<typeof getPlan>;
@@ -40,19 +40,21 @@ export default function PlanSummaryPanel({
                   : "border-white/15 bg-white/5 text-white hover:border-white/30"
               }`}
             >
-              {isActive && p.originalPrice && (
+              {/* Only the selected plan shows its saving. */}
+              {isActive && savingsPercent(p) > 0 && (
                 <span className="absolute -top-2 right-2 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
-                  SAVE{" "}
-                  {Math.round(
-                    ((p.originalPrice - p.price) / p.originalPrice) * 100,
-                  )}
-                  %
+                  SAVE {savingsPercent(p)}%
                 </span>
               )}
               <p className="text-sm font-semibold">{p.name}</p>
               <p
                 className={`text-xs ${isActive ? "text-secondary" : "text-white/50"}`}
               >
+                {p.originalPrice && (
+                  <span className="mr-1 line-through opacity-70">
+                    ${p.originalPrice}
+                  </span>
+                )}
                 ${p.price}/mo
               </p>
             </Link>

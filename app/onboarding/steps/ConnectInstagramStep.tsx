@@ -119,7 +119,7 @@ export default function ConnectInstagramStep() {
         </div>
       </div>
 
-      <p className="mt-4 text-center text-xs leading-relaxed text-muted">
+      <p className="mx-auto mt-4 max-w-md text-balance text-center text-[13px] leading-relaxed text-secondary">
         Your credentials are protected with 256-bit encryption and are only used
         by your dedicated brand manager. We never share your login with third
         parties.

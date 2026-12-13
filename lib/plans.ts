@@ -42,7 +42,7 @@ export const BothPlan: Record<string, BothPlans> = {
     slug: "grow",
     name: "Grow",
     price: 97,
-    originalPrice: 139,
+    originalPrice: 199,
     features: [
       { text: "Consistent, organic follower growth" },
       { text: "Estimated 150–500+ followers per month" },
@@ -57,7 +57,7 @@ export const BothPlan: Record<string, BothPlans> = {
     slug: "scale",
     name: "Scale",
     price: 147,
-    originalPrice: 199,
+    originalPrice: 299,
     features: [
       { text: "Accelerated, higher-volume growth" },
       { text: "Estimated 250–800 followers per month" },
@@ -71,6 +71,14 @@ export const BothPlan: Record<string, BothPlans> = {
     teamMember: ABHAY,
   },
 };
+
+/** Whole-number percentage saved against the original price (0 if none). */
+export function savingsPercent(plan: BothPlans): number {
+  if (!plan.originalPrice || plan.originalPrice <= plan.price) return 0;
+  return Math.round(
+    ((plan.originalPrice - plan.price) / plan.originalPrice) * 100,
+  );
+}
 
 export function getPlan(slug?: string): BothPlans {
   const normalizedSlug = slug?.toLowerCase();

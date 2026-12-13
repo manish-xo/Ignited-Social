@@ -29,7 +29,7 @@ export default function StepperShell({
   logo,
 }: StepperShellProps) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-12">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
       <div className="w-full max-w-xl">
         {logo && <div className="mb-6 flex justify-center">{logo}</div>}
         <StepperProvider
@@ -113,7 +113,7 @@ function StepperCard({ steps }: { steps: StepDefinition[] }) {
   const percent = Math.round(((currentStep + 1) / totalSteps) * 100);
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-border bg-white p-8 shadow-sm sm:p-10">
+    <div className="overflow-hidden rounded-3xl border border-border bg-white p-6 shadow-sm sm:p-10">
       {/* progress */}
       <div className="mb-6 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-muted">
         <span>

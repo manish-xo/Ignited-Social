@@ -80,7 +80,7 @@ const Header = () => {
         {/* right side actions */}
         <div className="flex items-center justify-end gap-2">
           <a
-            href="#contact"
+            href="/signup?plan=grow"
             className="hidden md:inline-flex whitespace-nowrap rounded-xl bg-action px-5 py-3 font-[500] uppercase text-[0.8em] tracking-wide text-white transition-colors hover:bg-action-hover"
           >
             Get Started

@@ -12,6 +12,7 @@ import LocationTargetingStep from "./steps/LocationTargetingStep";
 import SimilarAccountsStep from "./steps/SimilarAccountsStep";
 import TargetHashtagsStep from "./steps/TargetHashtagsStep";
 import TargetGenderStep from "./steps/TargetGenderStep";
+import LanguageStep from "./steps/LanguageStep";
 import FollowingLimitStep from "./steps/FollowingLimitStep";
 import GrowthActivityStep from "./steps/GrowthActivityStep";
 import FinalDetailsStep from "./steps/FinalDetailsStep";
@@ -44,6 +45,8 @@ const STEPS: StepDefinition[] = [
   { id: "step-4", Component: TargetHashtagsStep },
   { id: "step-5", Component: LocationTargetingStep },
   { id: "step-6", Component: TargetGenderStep },
+  // Optional: the button reads "Skip" until they type a language.
+  { id: "language", Component: LanguageStep },
   { id: "step-7", Component: FollowingLimitStep },
   { id: "step-8", Component: GrowthActivityStep },
   { id: "step-9", Component: FinalDetailsStep },

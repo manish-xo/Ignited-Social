@@ -92,7 +92,7 @@ const ProHeader = () => {
             Log in
           </Link>
           <a
-            href="#contact"
+            href="/signup?plan=grow"
             className="hidden md:inline-flex whitespace-nowrap rounded-xl bg-action px-4 py-2.5 font-[500] uppercase text-[0.7em] tracking-wide text-white transition-colors hover:bg-action-hover"
           >
             Get Started

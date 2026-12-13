@@ -112,7 +112,7 @@ const MobileMenu = ({ isOpen, onClose, links }: MobileMenuProps) => {
       })}
 
       <a
-        href="#contact"
+        href="/signup?plan=grow"
         onClick={onClose}
         className="mt-6 rounded-full bg-action px-8 py-3 text-base font-semibold text-canvas"
       >

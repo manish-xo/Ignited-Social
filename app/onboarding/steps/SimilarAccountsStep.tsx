@@ -47,7 +47,8 @@ export default function SimilarAccountsStep() {
   }, [accounts, draft, wantsManagerHelp]);
 
   return (
-    <div>
+    // pb-3: a little extra room above the Back / Next buttons, as on Step 3.
+    <div className="pb-3">
       <h1 className="text-center text-4xl font-[700] tracking-tighter text-ink">
         Similar Accounts
       </h1>
@@ -88,14 +89,15 @@ export default function SimilarAccountsStep() {
         </Accordion>
       </div>
 
-      <label className="mt-5 flex cursor-pointer items-center gap-2.5 text-xs text-secondary">
+      {/* Same look as the manager-help checkbox on the audience step. */}
+      <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-snug text-ink">
         <input
           type="checkbox"
           checked={wantsManagerHelp}
           onChange={(e) =>
             updateFormData({ accountsNeedHelp: e.target.checked })
           }
-          className="h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-action"
+          className="mt-px h-[18px] w-[18px] shrink-0 cursor-pointer rounded border-border accent-action"
         />
         I&apos;d like my manager&apos;s help to choose these.
       </label>
