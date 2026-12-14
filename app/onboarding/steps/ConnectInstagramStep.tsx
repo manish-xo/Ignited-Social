@@ -7,6 +7,7 @@ import axios from "axios";
 import { useStepper } from "../components/stepper/StepperContext";
 import { createClient } from "@/lib/supabaseClient";
 import CurrentUserAvatar from "@/components/custom/CurrentUserAvatar";
+import { openChat } from "@/components/chat/openChat";
 
 export default function ConnectInstagramStep() {
   const { formData, updateFormData, setStepValid, registerBeforeNext, goNext } =
@@ -279,9 +280,13 @@ export default function ConnectInstagramStep() {
 
         <p className="text-center text-xs text-muted">
           Questions about account security?{" "}
-          <a href="#" className="font-medium text-action underline">
+          <button
+            type="button"
+            onClick={openChat}
+            className="cursor-pointer font-medium text-action underline"
+          >
             Speak with us
-          </a>
+          </button>
         </p>
       </div>
     </div>

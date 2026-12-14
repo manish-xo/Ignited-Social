@@ -2,12 +2,29 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { Bell, Loader2, MapPin } from "lucide-react";
+import { Bell, CalendarCheck, Loader2, MapPin } from "lucide-react";
 import { useStepper } from "../components/stepper/StepperContext";
 import CurrentUserAvatar from "@/components/custom/CurrentUserAvatar";
+import { createClient } from "@/lib/supabaseClient";
+import { openChat } from "@/components/chat/openChat";
+import {
+  LAUNCH_CALL_LINK,
+  LAUNCH_CALL_NAMESPACE,
+  setUpLaunchCallBooking,
+  type CalBooking,
+} from "@/components/booking/calBooking";
+
+const formatCallTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 export default function LaunchCallStep() {
-  const { formData, setHideNav, goNext } = useStepper();
+  const { formData, setHideNav } = useStepper();
   const [phase, setPhase] = useState<"submitting" | "ready">("submitting");
 
   useEffect(() => {
@@ -58,6 +75,60 @@ export default function LaunchCallStep() {
       </div>
     );
   }
+
+  return <LaunchCallBooking />;
+}
+
+/**
+ * The booking screen itself, shown once the answers are saved. Also used on
+ * its own by /preview/launch-call, so it saves nothing by itself: a booking
+ * only goes into the stepper's answers.
+ */
+export function LaunchCallBooking() {
+  const { formData, updateFormData, goNext } = useStepper();
+  const [booking, setBooking] = useState<CalBooking | null>(
+    (formData.launchCall as CalBooking | undefined) ?? null,
+  );
+  // Filled in on Cal.com's booking form so they don't have to type them.
+  const [prefill, setPrefill] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .auth.getUser()
+      .then(({ data: { user } }) => {
+        if (cancelled || !user) return;
+        const handle = user.user_metadata?.instagram_username as
+          | string
+          | undefined;
+        setPrefill({
+          ...(user.email ? { email: user.email } : {}),
+          // Matches the "instagram" booking question on the Cal.com event.
+          ...(handle ? { instagram: `@${handle.replace(/^@/, "")}` } : {}),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Loads Cal.com's popup and records the booking once it's made. It's
+  // saved with the onboarding answers when the wizard finishes.
+  useEffect(
+    () =>
+      setUpLaunchCallBooking((made) => {
+        const saved: CalBooking = {
+          uid: made.uid,
+          title: made.title,
+          startTime: made.startTime,
+          endTime: made.endTime,
+        };
+        setBooking(saved);
+        updateFormData({ launchCall: saved });
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   return (
     <div>
@@ -119,25 +190,62 @@ export default function LaunchCallStep() {
       </div>
 
       <div className="mt-6 space-y-3">
-        <button
-          type="button"
-          onClick={goNext}
-          className="h-12 w-full rounded-xl bg-action text-sm font-semibold text-white hover:bg-action-hover"
-        >
-          Book a call
-        </button>
-        <button
-          type="button"
-          onClick={goNext}
-          className="w-full text-center text-sm font-medium text-secondary underline underline-offset-2 hover:text-ink"
-        >
-          I'll do it later
-        </button>
+        {booking ? (
+          <>
+            <div className="flex items-center gap-3 rounded-2xl border border-success/30 bg-success/10 p-4">
+              <CalendarCheck size={20} className="shrink-0 text-success" />
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  Your launch call is booked
+                </p>
+                <p className="text-xs text-secondary">
+                  {formatCallTime(booking.startTime)}. The invite and meeting
+                  link are in your email.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={goNext}
+              className="h-12 w-full rounded-xl bg-action text-sm font-semibold text-white hover:bg-action-hover"
+            >
+              Continue to dashboard
+            </button>
+          </>
+        ) : (
+          <>
+            {/* Cal.com's embed opens its booking popup for this button. */}
+            <button
+              type="button"
+              data-cal-link={LAUNCH_CALL_LINK}
+              data-cal-namespace={LAUNCH_CALL_NAMESPACE}
+              data-cal-config={JSON.stringify({
+                layout: "month_view",
+                theme: "light",
+                ...prefill,
+              })}
+              className="h-12 w-full rounded-xl bg-action text-sm font-semibold text-white hover:bg-action-hover"
+            >
+              Book a call
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              className="w-full text-center text-sm font-medium text-secondary underline underline-offset-2 hover:text-ink"
+            >
+              I'll do it later
+            </button>
+          </>
+        )}
         <p className="text-center text-xs text-muted">
           Need help booking?{" "}
-          <a href="#" className="font-medium text-action underline">
+          <button
+            type="button"
+            onClick={openChat}
+            className="cursor-pointer font-medium text-action underline"
+          >
             Chat with support
-          </a>
+          </button>
         </p>
       </div>
     </div>

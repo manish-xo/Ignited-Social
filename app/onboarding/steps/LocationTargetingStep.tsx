@@ -13,8 +13,8 @@ export default function LocationTargetingStep() {
   const [scope, setScope] = useState<Scope>(
     (formData.locationScope as Scope) ?? "local-plus-national",
   );
-  // Bumped to replay the recommended pill's shake-and-glow: it re-keys the
-  // pill so the animation starts over (0 = never played).
+  // Bumped to replay the "Recommended" badge's pop-and-shake: it re-keys the
+  // badge so the animation starts over (0 = never played).
   const [nudge, setNudge] = useState(0);
   // True once they've clicked "Local only" here (not when they come back to
   // the step with it already saved), so the nudge only runs after a choice.
@@ -96,7 +96,6 @@ export default function LocationTargetingStep() {
             Local Only
           </button>
           <button
-            key={nudge}
             type="button"
             onClick={() => {
               // Took the recommendation: the repeating nudge stops.
@@ -107,10 +106,15 @@ export default function LocationTargetingStep() {
               scope === "local-plus-national"
                 ? "border-success bg-white text-ink"
                 : "border-border bg-white text-ink hover:border-action/40"
-            } ${nudge > 0 ? "animate-recommend-nudge" : ""}`}
+            }`}
           >
             Local + National
-            <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success">
+            <span
+              key={nudge}
+              className={`inline-block rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-success ${
+                nudge > 0 ? "animate-recommend-nudge" : ""
+              }`}
+            >
               Recommended
             </span>
           </button>

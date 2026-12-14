@@ -3,11 +3,7 @@
 import Script from "next/script";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-// Tidio's public key (it is part of the script address, so it isn't a
-// secret). The team replies from the Tidio inbox.
-const TIDIO_KEY =
-  process.env.NEXT_PUBLIC_TIDIO_KEY ?? "ylsrgzhudne0uzfvxollqhoxm0v8nivm";
+import { TIDIO_SCRIPT_SRC } from "@/components/chat/openChat";
 
 /**
  * Put `data-chat-prompt` on an element to have the chat speak up when the
@@ -33,6 +29,8 @@ const PROMPT_SHOWN_KEY = "chat-prompt-shown";
 interface TidioChatApi {
   show: () => void;
   hide: () => void;
+  /** Opens the chat window. */
+  open: () => void;
   /** Shows a message in the chat as if the team had sent it. */
   messageFromOperator: (message: string) => void;
   /** Reports a custom event; a Flow with the "New event" trigger picks it up. */
@@ -133,9 +131,6 @@ export default function ChatWidget() {
   }, [pathname]);
 
   return (
-    <Script
-      src={`https://code.tidio.co/${TIDIO_KEY}.js`}
-      strategy="afterInteractive"
-    />
+    <Script src={TIDIO_SCRIPT_SRC} strategy="afterInteractive" />
   );
 }

@@ -4,7 +4,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -58,6 +60,13 @@ interface StepperProviderProps {
   /** Says whether the step at `index` should be passed over, given the
    *  answers so far. Checked when moving forward and when moving back. */
   shouldSkip?: (index: number, formData: Record<string, unknown>) => boolean;
+  /** Where to start, e.g. the step a returning customer left off on. */
+  initialStep?: number;
+  /** Answers saved from an earlier visit. */
+  initialFormData?: Record<string, unknown>;
+  /** Called whenever the step or the answers change (not on first render),
+   *  so the page can save progress. */
+  onProgress?: (step: number, formData: Record<string, unknown>) => void;
   children: (value: StepperContextValue) => ReactNode;
 }
 
@@ -65,11 +74,31 @@ export function StepperProvider({
   totalSteps,
   onComplete,
   shouldSkip,
+  initialStep = 0,
+  initialFormData,
+  onProgress,
   children,
 }: StepperProviderProps) {
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(initialStep);
   const [direction, setDirection] = useState<StepDirection>("forward");
-  const [formData, setFormData] = useState<Record<string, unknown>>({});
+  const [formData, setFormData] = useState<Record<string, unknown>>(
+    () => initialFormData ?? {},
+  );
+
+  // Report changes for saving. Skips the first render: that's just what
+  // was loaded.
+  const onProgressRef = useRef(onProgress);
+  useEffect(() => {
+    onProgressRef.current = onProgress;
+  });
+  const isFirstReport = useRef(true);
+  useEffect(() => {
+    if (isFirstReport.current) {
+      isFirstReport.current = false;
+      return;
+    }
+    onProgressRef.current?.(currentStep, formData);
+  }, [currentStep, formData]);
   const [validityByStep, setValidityByStep] = useState<Record<number, boolean>>(
     {},
   );

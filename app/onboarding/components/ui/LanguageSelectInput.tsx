@@ -174,14 +174,19 @@ export default function LanguageSelectInput({
     inputRef.current?.focus();
   };
 
-  const add = () => {
-    if (!match || !canAdd) return;
-    onChange([...values, match.name]);
+  // Adds a language as a chip and clears the box.
+  const addLanguage = (name: string) => {
+    if (isSelected(name) || atMax) return;
+    onChange([...values, name]);
     setText("");
     setHighlighted(0);
     // Stay closed after adding; the list opens again when they click or
     // type in the box.
     setOpen(false);
+  };
+
+  const add = () => {
+    if (match && canAdd) addLanguage(match.name);
   };
 
   const remove = (name: string) => onChange(values.filter((v) => v !== name));
@@ -196,10 +201,10 @@ export default function LanguageSelectInput({
       setHighlighted((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      // List open: Enter picks the highlighted language into the box.
-      // Box already holds a language: Enter works like the Add button.
+      // List open: one Enter adds the highlighted language straight away.
+      // List closed with a language in the box: Enter works like Add.
       const pick = results[highlighted];
-      if (open && pick && !isSelected(pick.name)) choose(pick);
+      if (open && pick && !isSelected(pick.name)) addLanguage(pick.name);
       else add();
     } else if (e.key === "Escape") {
       setOpen(false);

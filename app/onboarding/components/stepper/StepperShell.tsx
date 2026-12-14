@@ -21,12 +21,19 @@ interface StepperShellProps {
   steps: StepDefinition[];
   onComplete: (formData: Record<string, unknown>) => void;
   logo?: ReactNode;
+  /** Resume support: see StepperProvider. */
+  initialStep?: number;
+  initialFormData?: Record<string, unknown>;
+  onProgress?: (step: number, formData: Record<string, unknown>) => void;
 }
 
 export default function StepperShell({
   steps,
   onComplete,
   logo,
+  initialStep,
+  initialFormData,
+  onProgress,
 }: StepperShellProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
@@ -35,6 +42,9 @@ export default function StepperShell({
         <StepperProvider
           totalSteps={steps.length}
           onComplete={onComplete}
+          initialStep={initialStep}
+          initialFormData={initialFormData}
+          onProgress={onProgress}
           shouldSkip={(index, formData) =>
             steps[index]?.skip?.(formData) ?? false
           }

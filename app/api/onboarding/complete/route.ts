@@ -126,5 +126,14 @@ export const POST = async (req: NextRequest) => {
     );
   }
 
+  // Finished: the saved half-way progress isn't needed any more.
+  const { error: progressError } = await supabaseAdmin
+    .from("onboarding_progress")
+    .delete()
+    .eq("user_id", user.id);
+  if (progressError) {
+    console.error("onboarding_progress delete error:", progressError);
+  }
+
   return NextResponse.json({ next: "/dashboard" });
 };

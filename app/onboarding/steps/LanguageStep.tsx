@@ -43,7 +43,7 @@ export default function LanguageStep() {
 
       <div className="mt-8">
         {/* "Optional" sits with the field it applies to. */}
-        <div className="mb-2 flex items-center justify-between gap-3">
+        <div className="mb-2 flex items-center gap-2">
           <label
             htmlFor="target-languages"
             className="text-sm font-semibold text-ink"
