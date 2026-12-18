@@ -288,6 +288,12 @@ body {
   border: 1px solid var(--color-hairline);
 }
 
+/* Tidio loaded ahead of time stays out of sight until it is asked for
+   (components/chat/openChat.ts). */
+html[data-chat-preload] #tidio-chat {
+  visibility: hidden !important;
+}
+
 /* Growth page card: white on the grey page, no outline. */
 @utility dash-card {
   background: #fff;
@@ -306,23 +312,10 @@ body {
 }
 
 @utility animate-chart-draw {
-  animation: chart-draw 1s cubic-bezier(0.25, 1, 0.5, 1) both;
+  animation: chart-draw 0.5s cubic-bezier(0.25, 1, 0.5, 1) both;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-  }
-}
-
-/* Cards marked data-reveal start hidden; GSAP fades them in (Reveal.tsx). */
-.dash-reveal [data-reveal] {
-  opacity: 0;
-  visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dash-reveal [data-reveal] {
-    opacity: 1;
-    visibility: visible;
   }
 }
 

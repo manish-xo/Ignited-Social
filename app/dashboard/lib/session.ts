@@ -19,12 +19,20 @@ export const getDashboardUser = cache(async () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { cookies: { getAll: () => cookieStore.getAll(), setAll: () => {} } },
   );
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims checks the session's signature locally (ES256 keys), instead of
+  // the round trip to Supabase Auth that getUser makes on every page.
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
 
   // proxy.ts already guards /dashboard; this covers an expired session.
-  if (!user) redirect("/dashboard/login");
+  if (!claims) redirect("/dashboard/login");
+
+  const user = {
+    id: claims.sub,
+    email: (claims.email as string | undefined) ?? null,
+    user_metadata: (claims.user_metadata ?? {}) as Record<string, unknown>,
+    app_metadata: (claims.app_metadata ?? {}) as Record<string, unknown>,
+  };
 
   const signupId = (user.user_metadata?.signup_id as string) ?? null;
 

@@ -10,10 +10,7 @@ export function GlassCard({
   className?: string;
 }) {
   return (
-    <section
-      data-reveal
-      className={cn("glass rounded-3xl p-5 sm:p-6", className)}
-    >
+    <section className={cn("glass rounded-3xl p-5 sm:p-6", className)}>
       {children}
     </section>
   );
@@ -48,29 +45,13 @@ export function CardHeader({
   );
 }
 
-export function Eyebrow({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <p
-      className={cn(
-        "text-[10px] font-semibold uppercase tracking-[0.12em] text-muted",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  );
-}
-
 const STATUS: Record<string, { label: string; className: string }> = {
   ACTIVE: { label: "Active", className: "bg-success-bg text-success-ink" },
   APPROVED: { label: "Starting", className: "bg-info-bg text-info-ink" },
-  APPROVAL_PENDING: { label: "Pending", className: "bg-warning-bg text-warning-ink" },
+  APPROVAL_PENDING: {
+    label: "Pending",
+    className: "bg-warning-bg text-warning-ink",
+  },
   SUSPENDED: { label: "Paused", className: "bg-warning-bg text-warning-ink" },
   CANCELLED: { label: "Cancelled", className: "bg-danger-bg text-danger-ink" },
   EXPIRED: { label: "Expired", className: "bg-danger-bg text-danger-ink" },
@@ -88,7 +69,9 @@ export function StatusChip({
   className?: string;
 }) {
   const s = (status && STATUS[status]) || {
-    label: status ? status.charAt(0) + status.slice(1).toLowerCase() : "Unknown",
+    label: status
+      ? status.charAt(0) + status.slice(1).toLowerCase()
+      : "Unknown",
     className: "bg-subtle-bg text-secondary",
   };
   return (
@@ -103,8 +86,4 @@ export function StatusChip({
       {s.label}
     </span>
   );
-}
-
-export function Muted({ children }: { children: ReactNode }) {
-  return <span className="text-sm text-placeholder">{children}</span>;
 }

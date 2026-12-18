@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { TIDIO_SCRIPT_SRC } from "@/components/chat/openChat";
+import { TIDIO_SCRIPT_SRC, unhideChat } from "@/components/chat/openChat";
 
 /**
  * Put `data-chat-prompt` on an element to have the chat speak up when the
@@ -73,6 +73,8 @@ export default function ChatWidget() {
 
   useEffect(() => {
     const show = () => window.tidioChatApi?.show();
+    // The dashboard may have loaded Tidio hidden; this page shows the bubble.
+    unhideChat();
     // Coming back from a page without chat: the bubble was hidden there.
     show();
     document.addEventListener("tidioChat-ready", show);
@@ -130,7 +132,5 @@ export default function ChatWidget() {
     };
   }, [pathname]);
 
-  return (
-    <Script src={TIDIO_SCRIPT_SRC} strategy="afterInteractive" />
-  );
+  return <Script src={TIDIO_SCRIPT_SRC} strategy="afterInteractive" />;
 }

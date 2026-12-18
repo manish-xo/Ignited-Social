@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import gsap from "gsap";
 import { cn } from "@/lib/utils";
 
 const useIsoLayoutEffect =
@@ -33,12 +32,10 @@ export default function SegmentedTabs<T extends string>({
     const move = (animate: boolean) => {
       const active = list.querySelector<HTMLElement>(`[data-id="${value}"]`);
       if (!active) return;
-      const to = { x: active.offsetLeft, width: active.offsetWidth };
-      if (animate) {
-        gsap.to(indicator, { ...to, duration: 0.5, ease: "power3.out" });
-      } else {
-        gsap.set(indicator, to);
-      }
+      // The CSS transition glides it; off for the first placement and resizes.
+      indicator.style.transitionDuration = animate ? "" : "0s";
+      indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+      indicator.style.width = `${active.offsetWidth}px`;
     };
 
     move(placed.current);
@@ -55,12 +52,15 @@ export default function SegmentedTabs<T extends string>({
       ref={listRef}
       role="group"
       aria-label={label}
-      className={cn("relative inline-flex gap-0.5 rounded-full bg-subtle-bg p-[3px]", className)}
+      className={cn(
+        "relative inline-flex gap-0.5 rounded-full bg-subtle-bg p-[3px]",
+        className,
+      )}
     >
       <span
         ref={indicatorRef}
         aria-hidden
-        className="absolute bottom-[3px] left-0 top-[3px] rounded-full bg-white shadow-[0_1px_2px_rgb(34_31_27/0.08),0_0_0_1px_var(--color-border)]"
+        className="absolute bottom-[3px] left-0 top-[3px] rounded-full bg-white transition-[transform,width] duration-500 ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none shadow-[0_1px_2px_rgb(34_31_27/0.08),0_0_0_1px_var(--color-border)]"
       />
       {options.map((o) => (
         <button
@@ -71,7 +71,9 @@ export default function SegmentedTabs<T extends string>({
           onClick={() => onChange(o.id)}
           className={cn(
             "relative z-10 min-h-[30px] cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-semibold tracking-[-0.028em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-action",
-            value === o.id ? "text-action-active" : "text-secondary hover:text-ink",
+            value === o.id
+              ? "text-action-active"
+              : "text-secondary hover:text-ink",
           )}
         >
           {o.label}

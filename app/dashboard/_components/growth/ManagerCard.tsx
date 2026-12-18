@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import gsap from "gsap";
 import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { rateManager } from "../../(app)/actions";
@@ -38,11 +37,18 @@ export default function ManagerCard({
     const stars = starsRef.current?.querySelectorAll("[data-star]");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (stars && !still) {
-      gsap.fromTo(
-        Array.from(stars).slice(0, value),
-        { scale: 0.7 },
-        { scale: 1, duration: 0.35, ease: "power3.out", stagger: 0.045 },
-      );
+      Array.from(stars)
+        .slice(0, value)
+        .forEach((star, i) =>
+          star.animate(
+            [{ transform: "scale(0.7)" }, { transform: "scale(1)" }],
+            {
+              duration: 350,
+              delay: i * 45,
+              easing: "cubic-bezier(0.215, 0.61, 0.355, 1)",
+            },
+          ),
+        );
     }
 
     startTransition(async () => {
@@ -63,7 +69,6 @@ export default function ManagerCard({
 
   return (
     <section
-      data-reveal
       aria-label="Your Brand Manager"
       className="overflow-hidden rounded-xl border border-action-on-dark bg-white shadow-[0_10px_28px_rgb(90_76_224/0.14),0_1px_2px_rgb(34_31_27/0.05)]"
     >

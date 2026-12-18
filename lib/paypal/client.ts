@@ -45,6 +45,17 @@ async function getAccessToken(): Promise<string> {
   return cachedToken.value;
 }
 
+/**
+ * Gets an access token ahead of time (it takes over a second), so the first
+ * PayPal call on the Billing page doesn't wait for one. Never throws.
+ */
+export function warmPayPal() {
+  return getAccessToken().then(
+    () => undefined,
+    (err) => console.error("Warming the PayPal token failed:", err),
+  );
+}
+
 export async function paypalFetch(path: string, init: RequestInit = {}) {
   const token = await getAccessToken();
   const res = await fetch(`${PAYPAL_API_BASE}${path}`, {

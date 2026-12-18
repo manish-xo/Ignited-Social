@@ -57,16 +57,19 @@ export async function proxy(req: NextRequest) {
         },
       },
     );
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // Checks the session's signature locally (the project signs with ES256),
+    // so most requests don't wait on a round trip to Supabase Auth.
+    const { data } = await supabase.auth.getClaims();
+    const claims = data?.claims;
 
     // The login page stays public; someone already logged in skips the form.
     if (isLogin) {
-      return user ? NextResponse.redirect(new URL("/dashboard", req.url)) : res;
+      return claims
+        ? NextResponse.redirect(new URL("/dashboard", req.url))
+        : res;
     }
 
-    if (!user) {
+    if (!claims) {
       // Mid-funnel? Send them to their step; otherwise to the login page.
       const flow = await readFlow(req);
       const midFunnel = flow && flow.stage !== "account_created";
@@ -77,7 +80,14 @@ export async function proxy(req: NextRequest) {
 
     // Onboarding is a one-time wizard: finished → no way back in; not
     // finished → it has to be done before the dashboard opens.
-    const onboarded = user.app_metadata?.onboarding_completed === true;
+    // The session carries app_metadata from when it was issued, so right after
+    // onboarding it still says "not done". Refresh it once to be sure; the new
+    // cookie means later requests skip this.
+    let onboarded = claims.app_metadata?.onboarding_completed === true;
+    if (!onboarded) {
+      const { data: fresh } = await supabase.auth.refreshSession();
+      onboarded = fresh.user?.app_metadata?.onboarding_completed === true;
+    }
     if (path === "/onboarding" && onboarded) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }

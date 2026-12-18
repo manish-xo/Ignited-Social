@@ -1,5 +1,4 @@
 import type { GrowthPageData } from "../../lib/types";
-import Reveal from "../Reveal";
 import StatTiles from "./StatTiles";
 import GrowthChart from "./GrowthChart";
 import ManagerCard from "./ManagerCard";
@@ -14,7 +13,7 @@ export default function GrowthView({
   username: string | null;
 }) {
   return (
-    <Reveal className="grid grid-cols-1 items-start gap-4 xl:contents">
+    <div className="grid grid-cols-1 items-start gap-4 xl:contents">
       <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-2">
         <StatTiles
           stats={data.growthStats}
@@ -43,6 +42,6 @@ export default function GrowthView({
           username={username}
         />
       </div>
-    </Reveal>
+    </div>
   );
 }

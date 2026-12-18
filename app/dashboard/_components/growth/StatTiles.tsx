@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatDate } from "../../lib/format";
 import type { GrowthStats } from "../../lib/types";
-import CountUp from "../CountUp";
 
 const signed = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
@@ -84,7 +83,6 @@ export default function StatTiles({
       {tiles.map((tile) => (
         <div
           key={tile.label}
-          data-reveal
           className={cn(
             "relative isolate flex min-w-0 flex-col overflow-hidden rounded-[18px] p-4 shadow-[0_0_0_1px_rgb(34_31_27/0.05),0_1px_2px_rgb(34_31_27/0.05),0_6px_16px_-6px_rgb(34_31_27/0.14)] sm:min-h-[150px] sm:px-[22px] sm:pb-5 sm:pt-[22px]",
             tile.tone,
@@ -106,14 +104,18 @@ export default function StatTiles({
           </p>
           {/* Number and caption sit at the bottom, apart from the label. */}
           <div className="mt-auto pt-5">
-            <CountUp
-              value={tile.value}
-              prefixSign={tile.sign}
+            <span
               className={cn(
                 "block text-[28px] font-bold leading-[1.05] tracking-[-0.06em] sm:text-4xl",
                 tile.valueTone,
               )}
-            />
+            >
+              {tile.value === null
+                ? "—"
+                : tile.sign
+                  ? signed(tile.value)
+                  : tile.value.toLocaleString("en-US")}
+            </span>
             <p className={cn("mt-1.5 text-xs", tile.captionTone)}>
               {tile.caption}
             </p>

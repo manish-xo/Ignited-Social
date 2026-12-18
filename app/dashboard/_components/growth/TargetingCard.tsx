@@ -48,7 +48,7 @@ export default function TargetingCard({
   username: string | null;
 }) {
   return (
-    <section data-reveal className="dash-card p-4 sm:p-[18px]">
+    <section className="dash-card p-4 sm:p-[18px]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold leading-tight tracking-[-0.028em] text-ink">

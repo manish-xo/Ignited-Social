@@ -1,6 +1,10 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { paypalFetch } from "@/lib/paypal/client";
+import {
+  cachedSubscription,
+  rememberSubscription,
+} from "@/lib/paypal/subscription-cache";
 import { getPlan } from "@/lib/plans";
 import { UPSELL_OFFERS } from "@/lib/upsells";
 import { ADDON_OFFERS } from "@/app/Addons/lib/addons";
@@ -137,10 +141,18 @@ export async function getBillingData(): Promise<BillingPageData> {
   }
 
   // Live details from PayPal. One failing call doesn't break the page; the
-  // stored status is shown instead.
+  // stored status is shown instead. Answers from the last minute are reused.
   let paypalReachable = rows.length === 0;
   const live = await Promise.all(
     rows.map(async (row) => {
+      const hit = cachedSubscription<{
+        sub: PayPalSubscription;
+        transactions: PayPalTransaction[];
+      }>(row.id);
+      if (hit) {
+        paypalReachable = true;
+        return { row, ...hit };
+      }
       const since = new Date(Date.parse(row.createdAt) - 86_400_000);
       const [sub, tx] = await Promise.allSettled([
         paypalGet<PayPalSubscription>(`/v1/billing/subscriptions/${row.id}`),
@@ -152,14 +164,19 @@ export async function getBillingData(): Promise<BillingPageData> {
             }),
         ),
       ]);
-      if (sub.status === "fulfilled") paypalReachable = true;
-      else console.error(`PayPal subscription ${row.id}:`, sub.reason);
-      return {
-        row,
-        sub: sub.status === "fulfilled" ? sub.value : null,
+      if (sub.status === "rejected") {
+        console.error(`PayPal subscription ${row.id}:`, sub.reason);
+        return { row, sub: null, transactions: [] };
+      }
+      paypalReachable = true;
+      const fetched = {
+        sub: sub.value,
         transactions:
           tx.status === "fulfilled" ? (tx.value?.transactions ?? []) : [],
       };
+      // Only complete answers are kept, so a failed call is retried next time.
+      if (tx.status === "fulfilled") rememberSubscription(row.id, fetched);
+      return { row, ...fetched };
     }),
   );
 

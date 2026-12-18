@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircle } from "lucide-react";
-import { openChat } from "@/components/chat/openChat";
+import { Loader2, MessageCircle } from "lucide-react";
+import { openChat, preloadChat } from "@/components/chat/openChat";
 import InstagramAvatar from "@/components/custom/InstagramAvatar";
 import { formatDate } from "../../lib/format";
 import type { DashboardShellData } from "../../lib/types";
@@ -45,6 +45,29 @@ export default function DashboardHeader({
 }) {
   const page = activeNav(usePathname());
   const username = shell.instagramUsername?.replace(/^@/, "") ?? "";
+  const [opening, setOpening] = useState(false);
+
+  // Load the chat once the page has settled, so "Chat with us" opens at once
+  // instead of downloading the whole widget on the first click.
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preloadChat, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preloadChat, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const startChat = () => {
+    if (opening) return;
+    setOpening(true);
+    // Never leave the button stuck if Tidio is blocked or down.
+    const giveUp = window.setTimeout(() => setOpening(false), 12_000);
+    void openChat().then(() => {
+      window.clearTimeout(giveUp);
+      setOpening(false);
+    });
+  };
 
   return (
     <header className="dash-card flex flex-wrap items-start gap-4 p-4 sm:gap-[18px] sm:px-[22px] sm:py-5 md:flex-nowrap md:items-center">
@@ -95,16 +118,24 @@ export default function DashboardHeader({
 
       <button
         type="button"
-        onClick={openChat}
+        onClick={startChat}
+        // Start loading as soon as they head for the button.
+        onPointerEnter={preloadChat}
+        onFocus={preloadChat}
+        aria-busy={opening}
         className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full border border-border bg-subtle-bg py-1.5 pl-1.5 pr-3.5 text-left outline-none transition-[background-color,border-color,box-shadow] duration-150 hover:border-border-strong hover:bg-white hover:shadow-[0_2px_8px_rgb(34_31_27/0.08)] focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 md:self-start"
       >
         <span className="grid size-8 place-items-center rounded-full bg-action-tint text-action-active">
-          <MessageCircle size={16} aria-hidden />
+          {opening ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden />
+          ) : (
+            <MessageCircle size={16} aria-hidden />
+          )}
         </span>
         <span className="leading-tight">
           <span className="block text-xs text-secondary">Questions?</span>
           <span className="block text-[13px] font-semibold text-ink">
-            Chat with us
+            {opening ? "Opening chat…" : "Chat with us"}
           </span>
         </span>
       </button>

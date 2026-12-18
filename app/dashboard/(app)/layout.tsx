@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
+import { warmPayPal } from "@/lib/paypal/client";
 import { getShellData } from "../lib/session";
 import Backdrop from "../_components/shell/Backdrop";
 import Sidebar from "../_components/shell/Sidebar";
@@ -14,6 +16,8 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const shell = await getShellData();
+  // Billing is a click away: have PayPal's token ready by then.
+  after(warmPayPal);
 
   return (
     <div className="relative isolate min-h-dvh">

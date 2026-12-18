@@ -6,7 +6,7 @@ import { Bell, CalendarCheck, Loader2, MapPin } from "lucide-react";
 import { useStepper } from "../components/stepper/StepperContext";
 import CurrentUserAvatar from "@/components/custom/CurrentUserAvatar";
 import { createClient } from "@/lib/supabaseClient";
-import { openChat } from "@/components/chat/openChat";
+import { openChat, preloadChat } from "@/components/chat/openChat";
 import {
   LAUNCH_CALL_LINK,
   LAUNCH_CALL_NAMESPACE,
@@ -99,8 +99,7 @@ export function LaunchCallBooking() {
       .then(({ data: { user } }) => {
         if (cancelled || !user) return;
         const handle = user.user_metadata?.instagram_username as
-          | string
-          | undefined;
+          string | undefined;
         setPrefill({
           ...(user.email ? { email: user.email } : {}),
           // Matches the "instagram" booking question on the Cal.com event.
@@ -242,6 +241,8 @@ export function LaunchCallBooking() {
           <button
             type="button"
             onClick={openChat}
+            onPointerEnter={preloadChat}
+            onFocus={preloadChat}
             className="cursor-pointer font-medium text-action underline"
           >
             Chat with support

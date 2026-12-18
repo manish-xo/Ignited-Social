@@ -161,7 +161,7 @@ export default function GrowthChart({
   const followers = metric === "followers";
 
   return (
-    <section data-reveal className="dash-card p-4 sm:p-[18px]">
+    <section className="dash-card p-4 sm:p-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold leading-tight tracking-[-0.028em] text-ink">

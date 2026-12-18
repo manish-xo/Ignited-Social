@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { paypalFetch } from "@/lib/paypal/client";
+import { forgetSubscription } from "@/lib/paypal/subscription-cache";
 
 /**
  * Cancel one or more of the signed-in customer's subscriptions from the
@@ -117,6 +118,9 @@ export const POST = async (req: NextRequest) => {
       }
     }),
   );
+
+  // The dashboard must read the new status from PayPal, not a kept copy.
+  results.forEach((r) => forgetSubscription(r.paypal_subscription_id));
 
   const cancelled = results.filter((r) => r.ok);
   const failed = results.filter((r) => !r.ok);

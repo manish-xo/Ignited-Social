@@ -7,7 +7,7 @@ import axios from "axios";
 import { useStepper } from "../components/stepper/StepperContext";
 import { createClient } from "@/lib/supabaseClient";
 import CurrentUserAvatar from "@/components/custom/CurrentUserAvatar";
-import { openChat } from "@/components/chat/openChat";
+import { openChat, preloadChat } from "@/components/chat/openChat";
 
 export default function ConnectInstagramStep() {
   const { formData, updateFormData, setStepValid, registerBeforeNext, goNext } =
@@ -283,6 +283,8 @@ export default function ConnectInstagramStep() {
           <button
             type="button"
             onClick={openChat}
+            onPointerEnter={preloadChat}
+            onFocus={preloadChat}
             className="cursor-pointer font-medium text-action underline"
           >
             Speak with us
