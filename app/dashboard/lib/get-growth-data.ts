@@ -1,6 +1,11 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { getInstagramGrowth } from "@/lib/instagram/growth";
+import {
+  getInstagramGrowth,
+  getSnapshotSummary,
+  startOfUtcDay,
+} from "@/lib/instagram/growth";
+import { pickEditable } from "./editable-answers";
 import { getDashboardUser } from "./session";
 import { DEFAULT_MANAGER } from "./support";
 import type { GrowthPageData, TargetingStrategy } from "./types";
@@ -16,7 +21,11 @@ function targetingFrom(answers: Record<string, unknown>): TargetingStrategy {
     targetAudience: text(answers.targetAudience),
     niche: text(answers.customNiche) ?? text(answers.niche),
     maxFollowing:
-      Number.isFinite(limit) && limit > 0 ? limit.toLocaleString() : null,
+      answers.followingLimit === "No limit"
+        ? "No limit"
+        : Number.isFinite(limit) && limit > 0
+          ? limit.toLocaleString("en-US")
+          : null,
     targetGender: text(answers.targetGender),
     locationAccuracy:
       answers.locationScope === "local"
@@ -32,6 +41,7 @@ function targetingFrom(answers: Record<string, unknown>): TargetingStrategy {
     hashtags: list(answers.targetHashtags).map((h) =>
       h.startsWith("#") ? h : `#${h}`,
     ),
+    languages: list(answers.targetLanguages),
     additionalInfo: text(answers.additionalDetails),
   };
 }
@@ -39,30 +49,27 @@ function targetingFrom(answers: Record<string, unknown>): TargetingStrategy {
 export async function getGrowthData(): Promise<GrowthPageData> {
   const { user, instagramUsername } = await getDashboardUser();
 
-  const [{ data: onboarding }, { data: rating }, growth] = await Promise.all([
-    supabaseAdmin
-      .from("onboarding_responses")
-      .select("answers")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabaseAdmin
-      .from("manager_ratings")
-      .select("rating")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    instagramUsername
-      ? getInstagramGrowth(user.id, instagramUsername)
-      : Promise.resolve(null),
-  ]);
+  const [{ data: onboarding }, { data: rating }, growth, summary] =
+    await Promise.all([
+      supabaseAdmin
+        .from("onboarding_responses")
+        .select("answers")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from("manager_ratings")
+        .select("rating")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      instagramUsername
+        ? getInstagramGrowth(user.id, instagramUsername)
+        : Promise.resolve(null),
+      instagramUsername
+        ? getSnapshotSummary(user.id, instagramUsername)
+        : Promise.resolve(null),
+    ]);
 
-  const gained = growth?.growthStats.totalGrowth ?? null;
-  const activityNote = !growth
-    ? "Your campaign is being set up. Your stats appear here as soon as we can read your Instagram account."
-    : gained === null
-      ? "We've taken your first account snapshot. Daily snapshots start building your growth chart from here."
-      : gained > 0
-        ? `You've gained ${gained.toLocaleString()} followers since we started tracking. Keep posting, we'll keep targeting.`
-        : "Tracking is live. Growth usually starts showing within the first couple of weeks.";
+  const answers = (onboarding?.answers ?? {}) as Record<string, unknown>;
 
   return {
     growthStats: growth?.growthStats ?? {
@@ -73,12 +80,17 @@ export async function getGrowthData(): Promise<GrowthPageData> {
     },
     statsUpdatedAt: growth?.lastUpdated ?? null,
     trackingSince: growth?.trackingSince ?? null,
-    chartDataByRange: growth?.chartDataByRange ?? null,
-    hasGrowthHistory: growth?.hasGrowthHistory ?? false,
-    growthManager: { ...DEFAULT_MANAGER, activityNote },
+    todayGain: summary?.todayGain ?? null,
+    daily: growth?.daily ?? [],
+    today: startOfUtcDay(Date.now()),
+    growthManager: {
+      ...DEFAULT_MANAGER,
+      managingSince:
+        (user.app_metadata?.onboarding_completed_at as string | undefined) ??
+        null,
+    },
     managerRating: (rating?.rating as number | undefined) ?? null,
-    targeting: targetingFrom(
-      (onboarding?.answers ?? {}) as Record<string, unknown>,
-    ),
+    targeting: targetingFrom(answers),
+    editableAnswers: pickEditable(answers),
   };
 }

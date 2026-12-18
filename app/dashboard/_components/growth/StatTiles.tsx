@@ -1,82 +1,125 @@
-import { FileImage, TrendingUp, UserPlus, Users } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "../../lib/format";
 import type { GrowthStats } from "../../lib/types";
 import CountUp from "../CountUp";
 
-interface Tile {
-  label: string;
-  value: number | null;
-  icon: LucideIcon;
-  caption: string;
-  sign?: boolean;
+const signed = (n: number) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US")}`;
+
+/** "+34.7% since Oct 1, 2026", or just the date when there's no percentage to give. */
+function growthCaption(stats: GrowthStats, trackingSince: string | null) {
+  if (stats.totalGrowth === null || !trackingSince) {
+    return "Starts after your second snapshot";
+  }
+  const since = formatDate(trackingSince);
+  const start = (stats.followers ?? 0) - stats.totalGrowth;
+  if (start <= 0) return `Since ${since}`;
+  const pct = Math.round((stats.totalGrowth / start) * 1000) / 10;
+  return `${signed(pct)}% since ${since}`;
 }
 
 export default function StatTiles({
   stats,
   trackingSince,
+  todayGain,
 }: {
   stats: GrowthStats;
   trackingSince: string | null;
+  todayGain: number | null;
 }) {
-  const tiles: Tile[] = [
+  const grew = stats.totalGrowth !== null && stats.totalGrowth > 0;
+  // `shape` is the larger of the two pale shapes in the card's corner.
+  const tiles = [
     {
-      label: "Followers",
+      label: "Total followers",
       value: stats.followers,
-      icon: Users,
-      caption: "People following you",
+      caption:
+        todayGain === null ? (
+          "People following you"
+        ) : todayGain === 0 ? (
+          "No change today"
+        ) : (
+          <>
+            <b className="font-semibold">{signed(todayGain)}</b> today
+          </>
+        ),
+      tone: "bg-action-tint text-action-shadow",
+      captionTone: "text-action-active",
+      shape: "rotate-[18deg] rounded-[42%_58%_38%_62%/55%_40%_60%_45%]",
     },
     {
-      label: "Total growth",
+      label: "Total follower growth",
       value: stats.totalGrowth,
-      icon: TrendingUp,
-      caption: trackingSince
-        ? `Since ${formatDate(trackingSince)}`
-        : "Starts after your second snapshot",
+      caption: growthCaption(stats, trackingSince),
+      tone: "bg-success-bg text-ink",
+      // Green figures only once there's growth to be green about.
+      valueTone: grew && "text-success-ink",
+      captionTone: grew ? "text-success-ink" : "text-secondary",
+      shape: "rotate-45 rounded-[30%]",
       sign: true,
     },
     {
-      label: "Following",
-      value: stats.following,
-      icon: UserPlus,
-      caption: "Accounts you follow",
+      label: "Total posts",
+      value: stats.posts,
+      caption: "On your profile",
+      tone: "bg-subtle-bg text-ink",
+      captionTone: "text-secondary",
+      shape: "rotate-[18deg] rounded-[50%_50%_12px_12px]",
     },
     {
-      label: "Posts",
-      value: stats.posts,
-      icon: FileImage,
-      caption: "On your profile",
+      label: "Total following",
+      value: stats.following,
+      caption: "Accounts you follow",
+      tone: "bg-action-tint-bg text-ink",
+      captionTone: "text-secondary",
+      shape: "rounded-full",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-      {tiles.map(({ label, value, icon: Icon, caption, sign }) => (
+    <section
+      aria-label="Account stats"
+      className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5"
+    >
+      {tiles.map((tile) => (
         <div
-          key={label}
+          key={tile.label}
           data-reveal
-          className="glass group rounded-3xl p-4 transition-colors duration-300 hover:border-border-strong sm:p-5"
+          className={cn(
+            "relative isolate flex min-w-0 flex-col overflow-hidden rounded-[18px] p-4 shadow-[0_0_0_1px_rgb(34_31_27/0.05),0_1px_2px_rgb(34_31_27/0.05),0_6px_16px_-6px_rgb(34_31_27/0.14)] sm:min-h-[150px] sm:px-[22px] sm:pb-5 sm:pt-[22px]",
+            tile.tone,
+          )}
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted">{label}</p>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-border text-ink">
-              <Icon size={15} />
-            </span>
-          </div>
-          <CountUp
-            value={value}
-            prefixSign={sign}
+          <span
+            aria-hidden
+            className="absolute -top-[30px] right-[58px] -z-10 size-[70px] rounded-full bg-white/35"
+          />
+          <span
+            aria-hidden
             className={cn(
-              "mt-3 block font-heading-condensed text-[34px] font-bold leading-none tracking-tight sm:text-[40px]",
-              sign && value !== null && value > 0 ? "text-success" : "text-ink",
+              "absolute -right-[34px] -top-10 -z-10 size-[130px] bg-white/50",
+              tile.shape,
             )}
           />
-          <p className="mt-2 truncate text-[11px] text-placeholder">
-            {caption}
+          <p className="text-[15px] font-semibold leading-snug tracking-[-0.02em] sm:text-[17px]">
+            {tile.label}
           </p>
+          {/* Number and caption sit at the bottom, apart from the label. */}
+          <div className="mt-auto pt-5">
+            <CountUp
+              value={tile.value}
+              prefixSign={tile.sign}
+              className={cn(
+                "block text-[28px] font-bold leading-[1.05] tracking-[-0.06em] sm:text-4xl",
+                tile.valueTone,
+              )}
+            />
+            <p className={cn("mt-1.5 text-xs", tile.captionTone)}>
+              {tile.caption}
+            </p>
+          </div>
         </div>
       ))}
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step 3 · Where the niche example lives · six options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #f7f6f3;
+    --card: #ffffff;
+    --ink: #17161c;
+    --ink-2: #4a4856;
+    --ink-3: #63606f;
+    --line: #e3e1ea;
+    --line-strong: #cfcbe0;
+    --brand: #5046e5;
+    --brand-ink: #3d33c9;
+    --brand-tint: #f3f2fe;
+    --brand-tint-2: #e7e5fd;
+    --brand-disabled: #bdb7f5;
+    --radius-card: 22px;
+    --radius-field: 12px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 15px/1.5 "Inter", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--brand-tint-2); color: var(--ink); }
+  button, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  /* ---------- comparison chrome ---------- */
+  .chrome {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 32px 72px;
+  }
+  .chrome h1 {
+    font: 700 22px/1.2 "Inter Tight", "Inter", sans-serif;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+  .chrome .lede { margin: 0 0 28px; color: var(--ink-2); max-width: 62ch; }
+
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #ecebf2;
+    border-radius: 14px;
+    margin-bottom: 28px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    padding: 9px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  .tab .key {
+    display: inline-block;
+    font-weight: 600;
+    color: var(--ink-3);
+    margin-right: 6px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(23, 22, 28, 0.08), 0 2px 8px rgba(23, 22, 28, 0.05);
+  }
+  .tab[aria-selected="true"] .key { color: var(--brand); }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 576px) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .notes h2 {
+    font: 600 17px/1.3 "Inter Tight", "Inter", sans-serif;
+    letter-spacing: -0.01em;
+    margin: 6px 0 10px;
+  }
+  .notes p { margin: 0 0 14px; color: var(--ink-2); max-width: 46ch; }
+  .notes dl { margin: 22px 0 0; }
+  .notes dt { font-weight: 600; font-size: 13px; color: var(--ink); margin: 0 0 2px; }
+  .notes dd + dt { margin-top: 16px; }
+  .notes dd { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 46ch; }
+  .notes .try {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-3);
+    max-width: 46ch;
+  }
+
+  /* ---------- the onboarding card (incumbent look) ---------- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 40px 40px 36px;
+    box-shadow: 0 1px 2px rgba(23, 22, 28, 0.04), 0 12px 32px -12px rgba(23, 22, 28, 0.08);
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+    text-transform: uppercase;
+  }
+  .meta .pct { letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+  .bar {
+    height: 6px;
+    border-radius: 99px;
+    background: #ebeaf0;
+    margin: 14px 0 36px;
+    overflow: hidden;
+  }
+  .bar span { display: block; height: 100%; width: 20%; background: var(--brand); border-radius: inherit; }
+
+  .card h2 {
+    font: 700 32px/1.1 "Inter Tight", "Inter", sans-serif;
+    letter-spacing: -0.035em;
+    text-align: center;
+    margin: 0 0 10px;
+    text-wrap: balance;
+  }
+  .card .sub {
+    text-align: center;
+    color: var(--ink-2);
+    margin: 0 0 32px;
+    text-wrap: balance;
+  }
+
+  .field { margin-bottom: 24px; }
+  .label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  label, .label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .label-row label { margin: 0; }
+  .field > label { margin-bottom: 8px; }
+
+  .select-wrap { position: relative; }
+  .select-wrap svg {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
+    color: var(--ink-3);
+  }
+  select, textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    background: var(--card);
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  select {
+    appearance: none;
+    height: 46px;
+    padding: 0 44px 0 14px;
+    cursor: pointer;
+  }
+  select:invalid { color: var(--ink-3); }
+  select option { color: var(--ink); }
+  textarea {
+    display: block;
+    min-height: 116px;
+    padding: 12px 14px;
+    resize: vertical;
+    line-height: 1.5;
+    caret-color: var(--brand);
+  }
+  textarea::placeholder { color: var(--ink-3); opacity: 1; }
+  select:hover, textarea:hover { border-color: #b4aed0; }
+  select:focus-visible, textarea:focus-visible {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(80, 70, 229, 0.16);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--ink-2);
+    margin: 4px 0 32px;
+    cursor: pointer;
+  }
+  .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+
+  .actions { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }
+  .btn {
+    height: 50px;
+    border-radius: var(--radius-field);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn-back { background: var(--card); border: 1px solid var(--line-strong); }
+  .btn-back:hover { border-color: #b4aed0; background: #fbfbfd; }
+  .btn-next { background: var(--brand); border: 0; color: #fff; }
+  .btn-next:hover:not(:disabled) { background: var(--brand-ink); }
+  .btn-next:disabled { background: var(--brand-disabled); cursor: not-allowed; }
+
+  /* ---------- shared example text ---------- */
+  .example-text { transition: opacity 180ms var(--ease-out), filter 180ms var(--ease-out); }
+  .example-text.swapping { opacity: 0; filter: blur(2px); }
+  q { quotes: "\201C" "\201D"; }
+
+  /* ---------- Option A: hint under the field ---------- */
+  .hint {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-3);
+    min-height: 1.5em;
+  }
+  .hint b { font-weight: 600; color: var(--ink-2); }
+
+  /* ---------- Option B: starter you can use ---------- */
+  .starter {
+    margin-top: 10px;
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 220ms var(--ease-out), opacity 180ms var(--ease-out), margin-top 220ms var(--ease-out);
+  }
+  .starter[data-hidden="true"] { grid-template-rows: 0fr; opacity: 0; margin-top: 0; pointer-events: none; }
+  .starter > div { overflow: hidden; }
+  .starter-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+  }
+  .starter-btn {
+    width: 100%;
+    text-align: left;
+    border: 1px dashed var(--line-strong);
+    background: #fcfcfe;
+    border-radius: var(--radius-field);
+    padding: 11px 14px 11px 40px;
+    position: relative;
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.45;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .starter-btn svg {
+    position: absolute;
+    left: 14px;
+    top: 13px;
+    color: var(--brand);
+  }
+  .starter-btn:hover {
+    border-style: solid;
+    border-color: var(--brand);
+    background: var(--brand-tint);
+    color: var(--ink);
+  }
+  .linkish {
+    border: 0;
+    background: none;
+    padding: 2px 0;
+    cursor: pointer;
+    color: var(--brand-ink);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms var(--ease-out);
+  }
+  .linkish:hover { text-decoration-color: currentColor; }
+  .starter-empty { font-size: 13px; color: var(--ink-3); margin: 8px 0 0; }
+
+  /* ---------- Option C: example on demand ---------- */
+  .peek {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--brand-ink);
+    white-space: nowrap;
+  }
+  .peek svg { transition: rotate 220ms var(--ease-out); }
+  .peek[aria-expanded="true"] svg { rotate: 180deg; }
+  .peek:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 240ms var(--ease-out);
+  }
+  .drawer.open { grid-template-rows: 1fr; }
+  .drawer > div { overflow: hidden; }
+  .drawer-inner {
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    background: var(--brand-tint);
+    border: 1px solid var(--brand-tint-2);
+    border-radius: var(--radius-field);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .drawer-inner .tag { display: block; font-size: 12px; font-weight: 600; color: var(--brand-ink); margin-bottom: 2px; }
+
+  /* ---------- Option D: two short fields ---------- */
+  .pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+  .pair .sublabel { font-weight: 600; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; display: block; }
+  .pair .opt { font-weight: 400; color: var(--ink-3); }
+  input[type="text"] {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+    background: var(--card);
+    caret-color: var(--brand);
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+  }
+  input[type="text"]::placeholder { color: var(--ink-3); opacity: 1; }
+  input[type="text"]:hover { border-color: #b4aed0; }
+  input[type="text"]:focus-visible {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(80, 70, 229, 0.16);
+  }
+  .field-note { margin: 8px 0 0; font-size: 13px; color: var(--ink-3); }
+
+  /* ---------- Option E: audience tags ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 14px; min-height: 38px; }
+  .chip {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 99px;
+    border: 1px solid var(--line-strong);
+    background: var(--card);
+    font-size: 14px;
+    color: var(--ink-2);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .chip:hover { border-color: var(--brand); color: var(--ink); }
+  .chip svg { width: 0; opacity: 0; transition: width 160ms var(--ease-out), opacity 160ms var(--ease-out); }
+  .chip[aria-pressed="true"] { background: var(--brand-tint); border-color: var(--brand); color: var(--brand-ink); font-weight: 500; }
+  .chip[aria-pressed="true"] svg { width: 14px; opacity: 1; }
+  .chips-empty { font-size: 13px; color: var(--ink-3); margin: 0; align-self: center; }
+  .label-help { display: block; font-weight: 400; font-size: 13px; color: var(--ink-3); margin: 2px 0 10px; }
+  .sublabel-2 { font-weight: 600; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; display: block; }
+  #extra { min-height: 76px; }
+
+  /* ---------- Option F: answer guide ---------- */
+  .guide { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+  .guide-keys { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-3); margin-bottom: 6px; }
+  .guide-keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .guide-keys i { display: inline-block; width: 16px; height: 0; border-bottom: 2px solid var(--brand); }
+  .guide-keys .k-where i { border-bottom-style: dotted; border-bottom-width: 3px; }
+  .guide-keys .k-need i { border-bottom-style: dashed; }
+  .u-who, .u-where, .u-need { text-decoration-line: underline; text-decoration-color: var(--brand); text-underline-offset: 4px; text-decoration-thickness: 2px; color: var(--ink); }
+  .u-where { text-decoration-style: dotted; text-decoration-thickness: 3px; }
+  .u-need { text-decoration-style: dashed; }
+
+  [hidden] { display: none !important; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; gap: 28px; }
+    .notes { order: 2; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  }
+  @media (max-width: 560px) {
+    .chrome { padding: 24px 16px 48px; }
+    .chrome .lede { margin-bottom: 20px; }
+    .tab { padding: 9px 6px; font-size: 13px; }
+    .pair { grid-template-columns: 1fr; }
+    .tab .long { display: none; }
+    .card { padding: 28px 20px 24px; border-radius: 18px; }
+    .bar { margin-bottom: 28px; }
+    .card h2 { font-size: 26px; }
+    .card .sub { margin-bottom: 24px; }
+    .label-row { flex-wrap: wrap; row-gap: 2px; }
+  }
+  @media (min-width: 561px) { .tab .short { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="chrome">
+  <h1>Step 3: where the niche example should live</h1>
+  <p class="lede">Six ways to take the example out of the placeholder. A to C keep your one free-text box; D to F change how the question is asked. Each card works: pick a niche, type, and watch what happens.</p>
+
+  <div class="tabs" role="tablist" aria-label="Options">
+    <button class="tab" role="tab" id="tab-a" aria-controls="panel" aria-selected="true" data-opt="a"><span class="key">A</span><span class="long">Hint below</span><span class="short">Hint</span></button>
+    <button class="tab" role="tab" id="tab-b" aria-controls="panel" aria-selected="false" tabindex="-1" data-opt="b"><span class="key">B</span><span class="long">Tap to use</span><span class="short">Starter</span></button>
+    <button class="tab" role="tab" id="tab-c" aria-controls="panel" aria-selected="false" tabindex="-1" data-opt="c"><span class="key">C</span><span class="long">On request</span><span class="short">On request</span></button>
+    <button class="tab" role="tab" id="tab-d" aria-controls="panel" aria-selected="false" tabindex="-1" data-opt="d"><span class="key">D</span><span class="long">Two short fields</span><span class="short">Fields</span></button>
+    <button class="tab" role="tab" id="tab-e" aria-controls="panel" aria-selected="false" tabindex="-1" data-opt="e"><span class="key">E</span><span class="long">Audience tags</span><span class="short">Tags</span></button>
+    <button class="tab" role="tab" id="tab-f" aria-controls="panel" aria-selected="false" tabindex="-1" data-opt="f"><span class="key">F</span><span class="long">Answer guide</span><span class="short">Guide</span></button>
+  </div>
+
+  <div class="stage" id="panel" role="tabpanel" aria-labelledby="tab-a">
+    <form class="card" novalidate onsubmit="return false">
+      <div class="meta"><span>Step 3 of 15</span><span class="pct">20%</span></div>
+      <div class="bar" aria-hidden="true"><span></span></div>
+
+      <h2>Tell us about your audience</h2>
+      <p class="sub">Share your niche and the people you want to attract on Instagram.</p>
+
+      <div class="field">
+        <label for="niche">Niche</label>
+        <div class="select-wrap">
+          <select id="niche" required>
+            <option value="" selected disabled>Select your niche</option>
+          </select>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <!-- D only -->
+      <fieldset class="field" data-only="d" style="border:0;padding:0;margin:0 0 24px;min-width:0">
+        <legend class="label" style="padding:0;margin-bottom:8px">Who would you like to reach?</legend>
+        <div class="pair">
+          <div>
+            <label class="sublabel" for="who">Who are they?</label>
+            <input type="text" id="who" autocomplete="off">
+          </div>
+          <div>
+            <label class="sublabel" for="where">Where are they? <span class="opt">(optional)</span></label>
+            <input type="text" id="where" autocomplete="off">
+          </div>
+        </div>
+        <p class="field-note" id="d-note">A few words in each is enough.</p>
+      </fieldset>
+
+      <!-- E only -->
+      <div class="field" data-only="e">
+        <span class="label" id="chips-label">Who would you like to reach?</span>
+        <span class="label-help" id="chips-help">Pick any that fit.</span>
+        <div class="chips" id="chips" role="group" aria-labelledby="chips-label"></div>
+        <label class="sublabel-2" for="extra">Anything more specific? <span class="opt" style="font-weight:400;color:var(--ink-3)">(optional)</span></label>
+        <textarea id="extra" rows="2" placeholder="Location, age, what they're looking for…"></textarea>
+      </div>
+
+      <div class="field" data-only="a b c f">
+        <div class="label-row">
+          <label for="reach">Who would you like to reach?</label>
+          <!-- C only -->
+          <button type="button" class="peek" data-only="c" aria-expanded="false" aria-controls="drawer"><span>See an example</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+
+        <!-- C only -->
+        <div class="drawer" id="drawer" data-only="c">
+          <div><div class="drawer-inner" aria-live="polite">
+            <span class="tag" id="drawer-tag">Example</span>
+            <span class="example-text" id="drawer-text"></span>
+          </div></div>
+        </div>
+
+        <!-- F only -->
+        <div class="guide" data-only="f" aria-live="polite">
+          <div class="guide-keys" aria-hidden="true">
+            <span><i></i>who they are</span>
+            <span class="k-where"><i></i>where they are</span>
+            <span class="k-need"><i></i>what they want</span>
+          </div>
+          <span class="example-text" id="guide-text"></span>
+        </div>
+
+        <textarea id="reach" rows="4" placeholder="A sentence or two is plenty." aria-describedby="hint"></textarea>
+
+        <!-- A only -->
+        <p class="hint" id="hint" data-only="a" aria-live="polite"><span class="example-text" id="hint-text"></span></p>
+
+        <!-- B only -->
+        <div class="starter" id="starter" data-only="b">
+          <div>
+            <div class="starter-head">
+              <span id="starter-label">Not sure what to write? Start from this:</span>
+              <button type="button" class="linkish" id="another">Show another</button>
+            </div>
+            <button type="button" class="starter-btn" id="starter-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span class="example-text" id="starter-text"></span>
+            </button>
+          </div>
+        </div>
+        <p class="starter-empty" id="starter-empty" data-only="b" hidden>Pick your niche above to get a sentence you can start from.</p>
+      </div>
+
+      <label class="check"><input type="checkbox" id="manager"> I'd like my manager's help to narrow this down.</label>
+
+      <div class="actions">
+        <button type="button" class="btn btn-back">Back</button>
+        <button type="submit" class="btn btn-next" id="next" disabled>Next</button>
+      </div>
+    </form>
+
+    <aside class="notes" aria-live="polite">
+      <div data-only="a">
+        <h2>A. Hint under the field</h2>
+        <p>The placeholder only carries the short instruction. A one-line example sits under the box and rewrites itself when the niche changes.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>Smallest change to your flow. The example stays visible while typing, so people can keep glancing at it.</dd>
+          <dt>Trade-off</dt>
+          <dd>Purely passive. Someone stuck on a blank box still has to write from scratch.</dd>
+        </dl>
+        <p class="try">Try: switch niche and watch the example change. Before a niche is chosen it asks for one first.</p>
+      </div>
+      <div data-only="b" hidden>
+        <h2>B. Tap to start from it</h2>
+        <p>Under the box, the niche's example appears as a sentence they can tap. Tapping drops it into the box, ready to edit. It disappears once they type.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>Turns the example into a head start. Fastest path through a 15-step flow, and "Show another" gives a second angle.</dd>
+          <dt>Trade-off</dt>
+          <dd>Some people will submit the example unchanged, so you may get generic answers unless the manager reviews them.</dd>
+        </dl>
+        <p class="try">Try: pick a niche, tap the sentence, then clear the box to see it come back.</p>
+      </div>
+      <div data-only="c" hidden>
+        <h2>C. Example on request</h2>
+        <p>The card stays as calm as possible. A "See an example" link next to the label opens a tinted example above the box for whoever wants it.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>Cleanest at rest, and the answers people write stay their own because nothing is offered to copy.</dd>
+          <dt>Trade-off</dt>
+          <dd>The help is one click away, so the people who need it most may never open it.</dd>
+        </dl>
+        <p class="try">Try: open the example, then change niche while it's open.</p>
+      </div>
+      <div data-only="d" hidden>
+        <h2>D. Two short fields</h2>
+        <p>Split the question into "Who are they?" and "Where are they?". Each box only needs a few words, so a short example fits on one line inside it and changes with the niche.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>Nothing to wrap, nothing to read first. Answers arrive already split into audience and location, which maps straight onto Instagram targeting and is easier for managers to act on.</dd>
+          <dt>Trade-off</dt>
+          <dd>You store two fields instead of one sentence, so the backend and the manager view need a small change. A little nuance is lost.</dd>
+        </dl>
+        <p class="try">Try: switch niche and watch both examples change. Location is optional for people who sell online.</p>
+      </div>
+      <div data-only="e" hidden>
+        <h2>E. Audience tags</h2>
+        <p>Once a niche is chosen, a handful of audience tags for that niche appear. People tap the ones that fit and can add detail in a small optional box.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>Tapping beats typing on a phone, nobody faces a blank box, and answers are consistent across clients, so they're easy to sort and compare.</dd>
+          <dt>Trade-off</dt>
+          <dd>Someone has to keep a tag list per niche, and tags alone can be vague without the optional detail.</dd>
+        </dl>
+        <p class="try">Try: tap a few tags. Next unlocks with one tag or a sentence.</p>
+      </div>
+      <div data-only="f" hidden>
+        <h2>F. Answer guide</h2>
+        <p>Above the box, a short key shows the three things a useful answer covers: who, where, and what they want. The niche's example is underlined to match.</p>
+        <dl>
+          <dt>Why it works</dt>
+          <dd>It teaches the shape of a good answer instead of handing one over, so people write their own and still give your team what it needs.</dd>
+          <dt>Trade-off</dt>
+          <dd>The tallest version of the card and the most reading, on step 3 of 15.</dd>
+        </dl>
+        <p class="try">Try: switch niche and compare how each example covers the three parts.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(() => {
+  // Two examples per niche. Niche list is a stand-in; swap for the real one.
+  const NICHES = [
+    ["wedding", "Wedding photography", [
+      "I photograph weddings in Denver and want to reach couples getting married here.",
+      "I shoot small mountain elopements and want couples planning a wedding under 30 guests."]],
+    ["fitness", "Fitness coaching", [
+      "I coach women over 40 online and want to reach those starting strength training.",
+      "I run a small-group gym in Austin and want locals who have never lifted before."]],
+    ["food-business", "Restaurant or café", [
+      "We run a brunch café in Portland and want locals looking for a weekend spot.",
+      "We are a family pizzeria and want nearby families who order in on Fridays."]],
+    ["real-estate", "Real estate", [
+      "I sell homes in north Dallas and want first-time buyers moving to the area.",
+      "I list condos in Miami and want buyers relocating from out of state."]],
+    ["beauty", "Beauty and salon", [
+      "I do bridal hair and makeup in Chicago and want brides booking for next year.",
+      "I run a nail studio and want women nearby who book a new set every few weeks."]],
+    ["fashion", "Fashion and boutique", [
+      "We sell secondhand designer pieces and want shoppers who care about buying less, better.",
+      "I run a boutique in Nashville and want women who like small, local labels."]],
+    ["coaching", "Coaching and consulting", [
+      "I help new managers in tech lead their first team and want to reach them early.",
+      "I coach freelance designers on pricing and want those ready to raise their rates."]],
+    ["food-creator", "Food creator", [
+      "I share 20-minute family dinners and want busy parents who cook on weeknights.",
+      "I post plant-based baking and want home bakers trying to cut out dairy."]],
+    ["travel", "Travel creator", [
+      "I post budget trips around Southeast Asia and want first-time solo travelers.",
+      "I review family-friendly hotels in Europe and want parents planning summer trips."]],
+    ["local-service", "Local service business", [
+      "I run a cleaning company in Phoenix and want homeowners who need a regular clean.",
+      "I do landscaping in Raleigh and want new homeowners fixing up their yard."]],
+    ["other", "Something else", [
+      "I make handmade candles and want people looking for thoughtful gifts.",
+      "I teach beginner pottery classes and want adults looking for a weekly hobby."]],
+  ];
+  const byKey = Object.fromEntries(NICHES.map(([k, label, ex]) => [k, { label, ex }]));
+
+  // D and F: the answer split into who / where / what they want.
+  // E: audience tags per niche. All stand-ins to replace with your own.
+  const PARTS = {
+    "wedding":       ["Engaged couples", "in Denver", "who are booking a photographer for next year", "Denver"],
+    "fitness":       ["Women over 40", "across the US", "who want to start strength training", "Online"],
+    "food-business": ["Locals and office workers", "around downtown Portland", "who want a weekend brunch spot", "Downtown Portland"],
+    "real-estate":   ["First-time buyers", "moving to north Dallas", "who don't know where to start", "North Dallas"],
+    "beauty":        ["Brides", "in and around Chicago", "who are booking hair and makeup for next year", "Chicago"],
+    "fashion":       ["Women aged 25 to 40", "in Nashville and online", "who prefer small, local labels", "Nashville"],
+    "coaching":      ["New managers in tech", "in the US and UK", "who are leading a team for the first time", "US and UK"],
+    "food-creator":  ["Busy parents", "across the US", "who cook dinner on weeknights", "Anywhere"],
+    "travel":        ["First-time solo travelers", "from the US", "who are planning a trip to Southeast Asia", "US"],
+    "local-service": ["Homeowners", "in Phoenix", "who want a regular cleaner", "Phoenix"],
+    "other":         ["People buying gifts", "across the US", "who want something handmade", "Anywhere"],
+  };
+  const TAGS = {
+    "wedding":       ["Engaged couples", "Elopements", "Destination weddings", "Couples near me", "Planners and venues"],
+    "fitness":       ["Complete beginners", "Women over 40", "New parents", "Busy professionals", "Training for an event"],
+    "food-business": ["Locals nearby", "Office lunch crowd", "Families", "Tourists", "Weekend brunch fans"],
+    "real-estate":   ["First-time buyers", "Families upsizing", "People relocating", "Investors", "Homeowners selling"],
+    "beauty":        ["Brides", "Regulars nearby", "Students", "Event bookings", "Men's grooming"],
+    "fashion":       ["Women 25 to 40", "Sustainable shoppers", "Gift buyers", "Locals", "Online shoppers"],
+    "coaching":      ["New managers", "Founders", "Freelancers", "Career changers", "Corporate teams"],
+    "food-creator":  ["Busy parents", "Beginner cooks", "Students", "Plant-based eaters", "Meal preppers"],
+    "travel":        ["Solo travelers", "Couples", "Families", "Budget travelers", "Digital nomads"],
+    "local-service": ["Homeowners", "Renters", "Landlords", "Small businesses", "New movers"],
+    "other":         ["Gift buyers", "Locals nearby", "Online shoppers", "Beginners", "Hobbyists"],
+  };
+  const CHECK = '<svg viewBox="0 0 24 24" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  const $ = (id) => document.getElementById(id);
+  const niche = $("niche"), reach = $("reach"), next = $("next");
+  NICHES.forEach(([k, label]) => niche.add(new Option(label, k)));
+
+  let opt = "a", variant = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function swap(el, html) {
+    if (el.innerHTML === html) return;
+    if (reduce || !el.innerHTML) { el.innerHTML = html; return; }
+    el.classList.add("swapping");
+    setTimeout(() => { el.innerHTML = html; el.classList.remove("swapping"); }, 160);
+  }
+  const current = () => byKey[niche.value];
+  const exampleText = () => current() ? current().ex[variant % current().ex.length] : "";
+
+  function render() {
+    const n = current();
+
+    // A
+    swap($("hint-text"), n
+      ? `<b>For example:</b> <q>${exampleText()}</q>`
+      : "Choose your niche first and we'll show an example here.");
+
+    // B
+    const hasText = reach.value.trim().length > 0;
+    $("starter").dataset.hidden = String(!n || hasText);
+    $("starter").inert = !n || hasText;
+    $("starter-empty").hidden = opt !== "b" || !!n;
+    if (n) swap($("starter-text"), exampleText());
+
+    // C
+    $("drawer-tag").textContent = n ? `Example for ${n.label.toLowerCase()}` : "Example";
+    swap($("drawer-text"), n
+      ? `<q>${exampleText()}</q>`
+      : "Choose your niche above and the example will match it.");
+
+    // D
+    const p = PARTS[niche.value];
+    $("who").placeholder = p ? `e.g. ${p[0].toLowerCase()}` : "Choose your niche first";
+    $("where").placeholder = p ? `e.g. ${p[3]}` : "City, region or online";
+
+    // E
+    if (chipsFor !== niche.value) {
+      chipsFor = niche.value;
+      $("chips").innerHTML = n
+        ? TAGS[niche.value].map(t => `<button type="button" class="chip" aria-pressed="false">${CHECK}${esc(t)}</button>`).join("")
+        : '<p class="chips-empty">Choose your niche above to see suggestions.</p>';
+    }
+    $("chips-help").textContent = n ? "Pick any that fit." : "Suggestions match your niche.";
+
+    // F
+    swap($("guide-text"), p
+      ? `<span class="u-who">${p[0]}</span> <span class="u-where">${p[1]}</span> <span class="u-need">${p[2]}</span>.`
+      : "Choose your niche above to see an example.");
+
+    // Next
+    const picked = $("chips").querySelectorAll('[aria-pressed="true"]').length;
+    const ok =
+      opt === "d" ? $("who").value.trim().length >= 3 :
+      opt === "e" ? picked > 0 || $("extra").value.trim().length >= 10 :
+      reach.value.trim().length >= 10;
+    next.disabled = !(n && ok);
+  }
+  let chipsFor = null;
+
+  niche.addEventListener("change", () => { variant = 0; render(); });
+  reach.addEventListener("input", render);
+  $("who").addEventListener("input", render);
+  $("extra").addEventListener("input", render);
+  $("chips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    chip.setAttribute("aria-pressed", String(chip.getAttribute("aria-pressed") !== "true"));
+    render();
+  });
+
+  $("starter-btn").addEventListener("click", () => {
+    reach.value = exampleText();
+    reach.focus();
+    reach.setSelectionRange(reach.value.length, reach.value.length);
+    render();
+  });
+  $("another").addEventListener("click", () => { variant++; render(); });
+
+  const peek = document.querySelector(".peek");
+  peek.addEventListener("click", () => {
+    const open = peek.getAttribute("aria-expanded") !== "true";
+    peek.setAttribute("aria-expanded", String(open));
+    peek.querySelector("span").textContent = open ? "Hide example" : "See an example";
+    $("drawer").classList.toggle("open", open);
+    $("drawer").inert = !open;
+  });
+  $("drawer").inert = true;
+
+  // Tabs
+  const tabs = [...document.querySelectorAll(".tab")];
+  function select(tab, focus) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    opt = tab.dataset.opt;
+    $("panel").setAttribute("aria-labelledby", tab.id);
+    document.querySelectorAll("[data-only]").forEach(el => {
+      el.hidden = !el.dataset.only.split(" ").includes(opt);
+    });
+    reach.setAttribute("aria-describedby", opt === "a" ? "hint" : "");
+    // each option starts fresh: keep the niche, clear the answer, close C's example
+    reach.value = "";
+    $("who").value = ""; $("where").value = ""; $("extra").value = "";
+    chipsFor = null;
+    variant = 0;
+    peek.setAttribute("aria-expanded", "false");
+    peek.querySelector("span").textContent = "See an example";
+    $("drawer").classList.remove("open");
+    $("drawer").inert = true;
+    if (focus) tab.focus();
+    render();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", e => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { e.preventDefault(); select(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+
+  select(tabs[0]);
+})();
+</script>
+</body>
+</html>

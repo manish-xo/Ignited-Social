@@ -1,171 +1,236 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BarChart3, LineChart, TrendingDown, TrendingUp } from "lucide-react";
-import { EvilLineChart } from "@/components/evilcharts/charts/recharts-line-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
-import { cn } from "@/lib/utils";
-import { formatDate } from "../../lib/format";
-import type { ChartData, ChartMetric, ChartRange } from "../../lib/types";
+import { useState } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import type { DailyPoint } from "../../lib/types";
 import SegmentedTabs from "../SegmentedTabs";
-import { CardHeader, GlassCard } from "../ui";
+import ChartPlot, { type PlotPoint } from "./ChartPlot";
+import UpdatedAt from "./UpdatedAt";
 
-const METRICS: { id: ChartMetric; label: string }[] = [
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type Metric = "followers" | "change";
+type Range = "7" | "30" | "all";
+
+const METRICS: { id: Metric; label: string }[] = [
   { id: "followers", label: "Followers" },
-  { id: "following", label: "Following" },
-  { id: "growth", label: "Growth" },
+  { id: "change", label: "Daily change" },
 ];
 
-const RANGES: { id: ChartRange; label: string }[] = [
-  { id: "7d", label: "7 days" },
-  { id: "4w", label: "4 weeks" },
-  { id: "12m", label: "12 months" },
+const RANGES: { id: Range; label: string }[] = [
+  { id: "7", label: "7D" },
+  { id: "30", label: "30D" },
+  { id: "all", label: "All" },
 ];
 
-const RANGE_TEXT: Record<ChartRange, string> = {
-  "7d": "in the last 7 days",
-  "4w": "in the last 4 weeks",
-  "12m": "in the last 12 months",
-};
+const count = (n: number) => n.toLocaleString("en-US");
+const signed = (n: number) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("en-US", {
+    // An average of 0.4 a day shouldn't read as 0.
+    maximumFractionDigits: Math.abs(n) < 10 ? 1 : 0,
+  })}`;
+const date = (day: number, weekday?: "short") =>
+  new Date(day).toLocaleDateString("en-US", {
+    weekday,
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
-// Line colors from the action ramp; the line fades light → deep along its length.
-const LINE_COLORS: Record<ChartMetric, string[]> = {
-  followers: ["#9f97ed", "#5a4ce0"],
-  following: ["#bab4f2", "#6a5ee3"],
-  growth: ["#7e73e7", "#2f7d4f"],
-};
+/** Everything on show for one metric and range. Null when there's nothing to plot. */
+function getView(
+  daily: DailyPoint[],
+  today: number,
+  metric: Metric,
+  range: Range,
+) {
+  if (!daily.length) return null;
+  const start =
+    range === "all" ? daily[0].day : today - (Number(range) - 1) * DAY_MS;
 
-const compact = (v: number) =>
-  Intl.NumberFormat("en-US", { notation: "compact" }).format(v);
+  const shown = daily
+    .map((p, i) => {
+      const before = daily[i - 1];
+      return {
+        ...p,
+        change: before ? p.followers - before.followers : null,
+        // After a missed day the change covers several days, so say from when.
+        since:
+          before && p.day - before.day > DAY_MS
+            ? `since ${date(before.day)}`
+            : null,
+      };
+    })
+    .filter(
+      (p) => p.day >= start && (metric === "followers" || p.change !== null),
+    );
+  if (!shown.length) return null;
+
+  const points: PlotPoint[] = shown.map(({ day, followers, change, since }) =>
+    metric === "followers"
+      ? {
+          day,
+          value: followers,
+          title: `${count(followers)} followers`,
+          detail:
+            change === null
+              ? date(day, "short")
+              : `${date(day, "short")} · ${signed(change)} ${since ?? "that day"}`,
+        }
+      : {
+          day,
+          value: change ?? 0,
+          title: `${signed(change ?? 0)} followers`,
+          detail: since
+            ? `${date(day, "short")} · ${since}`
+            : date(day, "short"),
+        },
+  );
+
+  // Gain is measured from the last count before the range, if there is one.
+  const base =
+    daily.findLast((p) => p.day < start) ??
+    daily.find((p) => p.day >= start) ??
+    daily[0];
+  const latest = daily[daily.length - 1];
+  const days = (latest.day - base.day) / DAY_MS;
+  const gain = days > 0 ? latest.followers - base.followers : null;
+
+  // Over a week, point out the best day; otherwise the latest one.
+  let initial = points.length - 1;
+  if (range === "7") {
+    shown.forEach((p, i) => {
+      if ((p.change ?? -Infinity) > (shown[initial].change ?? -Infinity)) {
+        initial = i;
+      }
+    });
+  }
+
+  return {
+    points,
+    start,
+    initial,
+    latest: latest.followers,
+    gain,
+    perDay: gain === null ? null : gain / days,
+    period:
+      range !== "all" && base.day === start - DAY_MS
+        ? `last ${range} days`
+        : `since ${date(base.day)}`,
+  };
+}
+
+function Empty({ metric, total }: { metric: Metric; total: number }) {
+  const [title, text] =
+    total === 0
+      ? [
+          "We can't read your stats yet",
+          "Your numbers and chart appear here as soon as we can reach your Instagram account.",
+        ]
+      : total === 1 && metric === "change"
+        ? [
+            "Daily change starts with your second snapshot",
+            "Check back after the next one.",
+          ]
+        : [
+            "No snapshots in this range yet",
+            "Choose All to see your full history.",
+          ];
+  return (
+    <div className="mt-[18px] flex min-h-[295px] flex-col items-center justify-center rounded-lg bg-subtle-bg px-6 text-center">
+      <p className="text-base font-semibold tracking-[-0.028em] text-ink">
+        {title}
+      </p>
+      <p className="mt-1 max-w-sm text-sm text-secondary">{text}</p>
+    </div>
+  );
+}
 
 export default function GrowthChart({
-  data,
-  hasStats,
-  trackingSince,
+  daily,
+  today,
+  updatedAt,
 }: {
-  data: ChartData | null;
-  hasStats: boolean;
-  trackingSince: string | null;
+  daily: DailyPoint[];
+  today: number;
+  updatedAt: string | null;
 }) {
-  const [metric, setMetric] = useState<ChartMetric>("followers");
-  const [range, setRange] = useState<ChartRange>("4w");
-
-  const points = useMemo(
-    () => data?.[range]?.[metric] ?? [],
-    [data, range, metric],
-  );
-
-  const config = useMemo(
-    () =>
-      ({
-        value: {
-          label: METRICS.find((m) => m.id === metric)?.label,
-          colors: { light: LINE_COLORS[metric] },
-        },
-      }) satisfies ChartConfig,
-    [metric],
-  );
-
-  // Change over the selected range, for the summary line above the chart.
-  const change =
-    points.length > 1 ? points[points.length - 1].value - points[0].value : null;
+  const [metric, setMetric] = useState<Metric>("followers");
+  const [range, setRange] = useState<Range>("7");
+  const view = getView(daily, today, metric, range);
+  const followers = metric === "followers";
 
   return (
-    <GlassCard className="flex flex-col">
-      <CardHeader
-        icon={LineChart}
-        title="Growth chart"
-        subtitle="Updates every day as your account grows."
-      />
-
-      <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <SegmentedTabs
-          label="Metric"
-          options={METRICS}
-          value={metric}
-          onChange={setMetric}
-        />
-        <SegmentedTabs
-          label="Range"
-          options={RANGES}
-          value={range}
-          onChange={setRange}
-        />
-      </div>
-
-      <div className="mt-5 flex flex-1 flex-col">
-        {change !== null ? (
-          <p className="flex items-center gap-1.5 text-sm text-secondary">
-            {change >= 0 ? (
-              <TrendingUp size={15} className="text-success" />
-            ) : (
-              <TrendingDown size={15} className="text-danger" />
-            )}
-            <span
-              className={cn(
-                "font-semibold",
-                change >= 0 ? "text-success" : "text-danger",
-              )}
-            >
-              {change > 0 ? "+" : ""}
-              {change.toLocaleString("en-US")}
-            </span>
-            {metric === "following" ? "following" : "followers"}{" "}
-            {RANGE_TEXT[range]}
-          </p>
-        ) : (
-          points.length === 1 && (
-            <p className="text-sm text-secondary">
-              First snapshot
-              {trackingSince ? ` on ${formatDate(trackingSince)}` : ""}. The
-              line grows with a new point every day.
-            </p>
-          )
-        )}
-
-        <div className="relative mt-3 h-64 sm:h-72">
-          {points.length > 0 ? (
-            <EvilLineChart
-              // Remount on switch so the line replays its draw-in.
-              key={`${metric}-${range}`}
-              config={config}
-              data={points}
-              curveType="monotone"
-              animationType="left-to-right"
-              className="aspect-auto h-full w-full"
-              chartProps={{ margin: { top: 12, right: 12, left: 0, bottom: 0 } }}
-            >
-              <EvilLineChart.Grid stroke="rgba(34,31,27,0.08)" />
-              <EvilLineChart.XAxis dataKey="label" />
-              <EvilLineChart.YAxis
-                domain={["auto", "auto"]}
-                tickFormatter={compact}
-              />
-              <EvilLineChart.Tooltip variant="frosted-glass" roundness="xl" />
-              <EvilLineChart.Line dataKey="value" strokeWidth={2.5} glowing>
-                <EvilLineChart.Dot variant="border" />
-                <EvilLineChart.ActiveDot variant="colored-border" />
-              </EvilLineChart.Line>
-            </EvilLineChart>
-          ) : (
-            <div className="glass-inset absolute inset-0 flex flex-col items-center justify-center rounded-2xl px-6 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-action/10 text-action">
-                <BarChart3 size={20} />
-              </span>
-              <p className="mt-3 font-heading text-sm font-bold text-ink">
-                {hasStats
-                  ? "No snapshots in this range yet"
-                  : "We can't read your stats yet"}
-              </p>
-              <p className="mt-1 max-w-xs text-xs leading-relaxed text-secondary">
-                {hasStats
-                  ? "Try a longer range."
-                  : "As soon as we can reach your Instagram account, your numbers and chart appear here."}
-              </p>
-            </div>
-          )}
+    <section data-reveal className="dash-card p-4 sm:p-[18px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold leading-tight tracking-[-0.028em] text-ink">
+            Follower chart
+          </h2>
+          <UpdatedAt iso={updatedAt} />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <SegmentedTabs
+            label="Metric"
+            options={METRICS}
+            value={metric}
+            onChange={setMetric}
+          />
+          <SegmentedTabs
+            label="Chart range"
+            options={RANGES}
+            value={range}
+            onChange={setRange}
+          />
         </div>
       </div>
-    </GlassCard>
+
+      {view ? (
+        <>
+          <div className="mb-1.5 mt-[18px]">
+            <p className="text-sm font-semibold tracking-[-0.028em] text-ink">
+              {followers ? "Followers" : "Average new followers per day"}
+            </p>
+            <p className="mb-3 mt-1 text-5xl leading-[1.05] tracking-[-0.04em] text-ink lg:text-[64px]">
+              {followers
+                ? count(view.latest)
+                : view.perDay === null
+                  ? "—"
+                  : signed(view.perDay)}
+            </p>
+            {view.gain === null ? (
+              <p className="text-[13px] text-secondary">
+                This is your first snapshot. The line grows with each new one.
+              </p>
+            ) : (
+              <p className="inline-flex items-center gap-[7px] rounded-full border border-border bg-subtle-bg px-3 py-1.5 text-[13px] text-secondary">
+                <b className="text-sm font-medium tabular-nums text-ink">
+                  {view.gain === 0 ? "No change" : signed(view.gain)}
+                </b>
+                {view.gain > 0 && (
+                  <TrendingUp size={15} className="text-ink" aria-hidden />
+                )}
+                {view.gain < 0 && (
+                  <TrendingDown size={15} className="text-ink" aria-hidden />
+                )}
+                {view.period}
+              </p>
+            )}
+          </div>
+          <ChartPlot
+            // Remount on a switch so the drawing plays again.
+            key={`${metric}-${range}`}
+            kind={followers ? "line" : "bars"}
+            points={view.points}
+            start={view.start}
+            end={today}
+            initial={view.initial}
+            label={followers ? "Followers by day" : "New followers by day"}
+          />
+        </>
+      ) : (
+        <Empty metric={metric} total={daily.length} />
+      )}
+    </section>
   );
 }

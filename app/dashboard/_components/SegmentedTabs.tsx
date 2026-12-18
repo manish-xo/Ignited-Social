@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const useIsoLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Pill tabs with a glass indicator that glides to the active tab. */
+/** Pill buttons with a white indicator that glides to the chosen one. */
 export default function SegmentedTabs<T extends string>({
   options,
   value,
@@ -53,26 +53,25 @@ export default function SegmentedTabs<T extends string>({
   return (
     <div
       ref={listRef}
-      role="tablist"
+      role="group"
       aria-label={label}
-      className={cn("relative flex rounded-2xl p-1 glass-inset", className)}
+      className={cn("relative inline-flex gap-0.5 rounded-full bg-subtle-bg p-[3px]", className)}
     >
       <span
         ref={indicatorRef}
         aria-hidden
-        className="absolute bottom-1 left-0 top-1 rounded-xl border border-border bg-white"
+        className="absolute bottom-[3px] left-0 top-[3px] rounded-full bg-white shadow-[0_1px_2px_rgb(34_31_27/0.08),0_0_0_1px_var(--color-border)]"
       />
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
-          role="tab"
           data-id={o.id}
-          aria-selected={value === o.id}
+          aria-pressed={value === o.id}
           onClick={() => onChange(o.id)}
           className={cn(
-            "relative z-10 flex-1 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-300",
-            value === o.id ? "text-action" : "text-muted hover:text-ink",
+            "relative z-10 min-h-[30px] cursor-pointer whitespace-nowrap rounded-full px-3 text-xs font-semibold tracking-[-0.028em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-action",
+            value === o.id ? "text-action-active" : "text-secondary hover:text-ink",
           )}
         >
           {o.label}

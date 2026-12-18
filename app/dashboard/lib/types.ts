@@ -6,16 +6,12 @@ export interface GrowthStats {
   posts: number | null;
 }
 
-export type ChartMetric = "followers" | "following" | "growth";
-export type ChartRange = "7d" | "4w" | "12m";
-
-// A type alias (not an interface) so it fits EvilCharts' Record<string, unknown> rows.
-export type ChartPoint = {
-  label: string;
-  value: number;
-};
-
-export type ChartData = Record<ChartRange, Record<ChartMetric, ChartPoint[]>>;
+/** The follower count at the end of one day. */
+export interface DailyPoint {
+  /** Midnight UTC, in milliseconds */
+  day: number;
+  followers: number;
+}
 
 /** Shared by both tabs; read once in the dashboard layout. */
 export interface DashboardShellData {
@@ -24,12 +20,17 @@ export interface DashboardShellData {
   planName: string | null;
   /** Main PayPal subscription status, e.g. "ACTIVE"; null if none found */
   subscriptionStatus: string | null;
+  /** When the first Instagram snapshot was taken; null before there is one */
+  trackingSince: string | null;
+  /** Followers gained since the day before; null when it can't be worked out */
+  todayGain: number | null;
 }
 
 export interface GrowthManager {
   name: string;
   avatarInitial: string;
-  activityNote: string;
+  /** When the customer finished onboarding (ISO); null if unknown */
+  managingSince: string | null;
 }
 
 export interface TargetingStrategy {
@@ -42,6 +43,7 @@ export interface TargetingStrategy {
   locations: string[];
   inspirationalProfiles: string[];
   hashtags: string[];
+  languages: string[];
   additionalInfo: string | null;
 }
 
@@ -51,11 +53,17 @@ export interface GrowthPageData {
   statsUpdatedAt: string | null;
   /** First snapshot (ISO) — "growth since" date */
   trackingSince: string | null;
-  chartDataByRange: ChartData | null;
-  hasGrowthHistory: boolean;
+  /** Followers gained since the day before; null when it can't be worked out */
+  todayGain: number | null;
+  /** One point per day with a snapshot; empty before the first one */
+  daily: DailyPoint[];
+  /** Today's date as midnight UTC, so server and browser agree on it */
+  today: number;
   growthManager: GrowthManager;
   managerRating: number | null;
   targeting: TargetingStrategy;
+  /** The saved onboarding answers the customer can edit */
+  editableAnswers: Record<string, unknown>;
 }
 
 export interface SubscriptionLine {

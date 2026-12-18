@@ -2,14 +2,14 @@
 
 import { useRef, useState, useTransition } from "react";
 import gsap from "gsap";
-import { CalendarDays, Mail, Star } from "lucide-react";
+import { Mail, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { showSuccessToast } from "@/components/custom/Toaster/SuccessToast";
-import { showErrorToast } from "@/components/custom/Toaster/ErrorToast";
 import { rateManager } from "../../(app)/actions";
+import { formatDate } from "../../lib/format";
 import { supportMailto } from "../../lib/support";
 import type { GrowthManager } from "../../lib/types";
-import { Eyebrow, GlassCard } from "../ui";
+
+const WORDS = ["", "Poor", "Fair", "Good", "Great", "Excellent"];
 
 export default function ManagerCard({
   manager,
@@ -22,124 +22,137 @@ export default function ManagerCard({
 }) {
   const [rating, setRating] = useState(savedRating ?? 0);
   const [hover, setHover] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const starsRef = useRef<HTMLDivElement>(null);
   const shown = hover || rating;
-  const who = username ? `Instagram: @${username}\n\n` : "";
+  const since = formatDate(manager.managingSince);
 
   const rate = (value: number) => {
     const previous = rating;
     setRating(value);
+    setHover(0);
+    setFailed(false);
 
     // Little pop on the stars up to the one clicked.
     const stars = starsRef.current?.querySelectorAll("[data-star]");
-    if (stars) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (stars && !still) {
       gsap.fromTo(
         Array.from(stars).slice(0, value),
-        { scale: 0.6 },
-        { scale: 1, duration: 0.6, ease: "elastic.out(1.1, 0.45)", stagger: 0.05 },
+        { scale: 0.7 },
+        { scale: 1, duration: 0.35, ease: "power3.out", stagger: 0.045 },
       );
     }
 
     startTransition(async () => {
-      const res = await rateManager(value);
-      if (res.ok) {
-        showSuccessToast({
-          title: "Thanks for the feedback",
-          description: `You rated ${manager.name} ${value} out of 5.`,
-        });
-      } else {
-        setRating(previous);
-        showErrorToast({
-          title: "Couldn't save your rating",
-          description: "Please try again in a moment.",
-        });
-      }
+      const res = await rateManager(value).catch(() => ({ ok: false }));
+      if (res.ok) return;
+      setRating(previous);
+      setFailed(true);
     });
   };
 
+  const message = hover
+    ? WORDS[hover]
+    : failed
+      ? "Your rating wasn't saved. Please try again."
+      : rating
+        ? `You rated ${manager.name} ${rating}/5 · ${WORDS[rating]}`
+        : `Tap a star to rate ${manager.name}`;
+
   return (
-    <GlassCard>
-      <div className="flex items-center gap-3.5">
-        <div className="relative">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-action font-heading text-xl font-bold text-white">
-            {manager.avatarInitial}
-          </div>
-          <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white">
-            <span className="absolute h-2.5 w-2.5 animate-ping rounded-full bg-success/60" />
-            <span className="h-2.5 w-2.5 rounded-full bg-success" />
-          </span>
-        </div>
+    <section
+      data-reveal
+      aria-label="Your Brand Manager"
+      className="overflow-hidden rounded-xl border border-action-on-dark bg-white shadow-[0_10px_28px_rgb(90_76_224/0.14),0_1px_2px_rgb(34_31_27/0.05)]"
+    >
+      <div className="flex items-center gap-4 border-b border-action-tint bg-linear-155 from-action-tint to-action-tint-bg px-[18px] py-5">
+        <span
+          aria-hidden
+          className="grid size-[68px] shrink-0 place-items-center rounded-full bg-action text-2xl font-bold text-white ring-2 ring-action-on-dark-border ring-offset-3 ring-offset-white"
+        >
+          {manager.avatarInitial}
+        </span>
         <div>
-          <p className="font-heading text-lg font-bold leading-tight text-ink">
+          <h2 className="text-2xl font-bold leading-tight tracking-[-0.035em] text-ink">
             {manager.name}
+          </h2>
+          <p className="mt-0.5 text-[13px] font-medium text-action-active">
+            Your Brand Manager
           </p>
-          <p className="text-xs text-muted">Your Growth Manager</p>
         </div>
       </div>
 
-      <Eyebrow className="mt-5">Campaign activity</Eyebrow>
-      <p className="glass-inset mt-2 rounded-2xl p-4 text-sm leading-relaxed text-ink">
-        {manager.activityNote}
-      </p>
+      <div className="px-[18px] pb-4 pt-3.5">
+        {since && (
+          <p className="mb-3.5 flex items-baseline justify-between gap-3 text-sm text-secondary">
+            <span className="font-semibold tracking-[-0.028em] text-ink">
+              Managing since
+            </span>
+            {since}
+          </p>
+        )}
 
-      <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
         <a
           href={supportMailto(
-            `Book a call with ${manager.name}`,
-            `${who}Times that work for me:\n`,
+            `Message for ${manager.name}`,
+            username ? `Instagram: @${username}\n\n` : undefined,
           )}
-          className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-action text-sm font-semibold text-white transition-colors duration-300 hover:bg-action-hover"
+          className="flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-action text-[13px] font-semibold text-white outline-none transition-colors duration-150 hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
         >
-          <CalendarDays size={15} />
-          Book a call
+          <Mail size={16} aria-hidden />
+          Email {manager.name}
         </a>
-        <a
-          href={supportMailto(`Message for ${manager.name}`, who)}
-          aria-label={`Email ${manager.name}`}
-          className="glass-inset flex h-11 w-11 items-center justify-center rounded-2xl text-ink transition-colors duration-300 hover:text-action"
-        >
-          <Mail size={16} />
-        </a>
-      </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-ink/5 pt-4">
-        <span className="text-sm text-secondary">
-          How&apos;s {manager.name} doing?
-        </span>
-        <div
-          ref={starsRef}
-          className="flex"
-          onMouseLeave={() => setHover(0)}
-          role="radiogroup"
-          aria-label={`Rate ${manager.name}`}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={rating === n}
-              aria-label={`${n} star${n > 1 ? "s" : ""}`}
-              disabled={pending}
-              onMouseEnter={() => setHover(n)}
-              onClick={() => rate(n)}
-              className="p-0.5 disabled:cursor-wait"
-            >
-              <Star
-                data-star
-                size={18}
-                className={cn(
-                  "transition-colors duration-200",
-                  n <= shown
-                    ? "fill-amber-400 text-amber-400"
-                    : "text-border-strong",
-                )}
-              />
-            </button>
-          ))}
+        <div className="mt-3.5 flex items-center justify-between gap-1 rounded-full border border-border py-1 pl-3.5 pr-2">
+          <span className="whitespace-nowrap text-[13px] font-bold tracking-[-0.028em] text-ink">
+            How&rsquo;s {manager.name} doing?
+          </span>
+          <div
+            ref={starsRef}
+            className="flex"
+            onMouseLeave={() => setHover(0)}
+            role="radiogroup"
+            aria-label={`Rate ${manager.name} from 1 to 5 stars`}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={rating === n}
+                aria-label={`${n} star${n > 1 ? "s" : ""}, ${WORDS[n]}`}
+                disabled={pending}
+                onMouseEnter={() => setHover(n)}
+                onClick={() => rate(n)}
+                className="grid h-8 w-[26px] cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-action disabled:cursor-wait"
+              >
+                <Star
+                  data-star
+                  size={18}
+                  strokeWidth={1.5}
+                  className={cn(
+                    "transition-colors duration-150",
+                    n <= shown
+                      ? "fill-action text-action"
+                      : "fill-border text-muted",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
         </div>
+        <p
+          aria-live="polite"
+          className={cn(
+            "min-h-[18px] px-1 pt-1.5 text-xs",
+            failed && !hover ? "text-danger-ink" : "text-secondary",
+          )}
+        >
+          {message}
+        </p>
       </div>
-    </GlassCard>
+    </section>
   );
 }

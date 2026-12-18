@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw } from "lucide-react";
 import { formatDate, timeAgo } from "../../lib/format";
 
 // How often an open dashboard re-reads the stats, so a new snapshot shows up
@@ -32,10 +31,5 @@ export default function UpdatedAt({ iso }: { iso: string | null }) {
   }, [router]);
 
   if (!label) return null;
-  return (
-    <p className="flex items-center gap-1.5 text-xs text-muted">
-      <RefreshCw size={12} />
-      Updated {label}
-    </p>
-  );
+  return <p className="text-xs text-secondary">Updated {label}</p>;
 }

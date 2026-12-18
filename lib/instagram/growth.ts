@@ -1,14 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { instagramService } from "@/service/instagram.service";
 import { normalizeUsername } from "@/service/utils";
-import type {
-  ChartMetric,
-  ChartPoint,
-  ChartRange,
-  GrowthStats,
-} from "@/app/dashboard/lib/types";
+import type { DailyPoint, GrowthStats } from "@/app/dashboard/lib/types";
 
 // How old the latest snapshot may get before a dashboard visit refreshes it.
 // The daily cron (app/api/cron/instagram-snapshots) keeps most accounts fresh.
@@ -26,11 +22,8 @@ interface Snapshot {
 
 export interface InstagramGrowth {
   growthStats: GrowthStats;
-  chartDataByRange: Record<
-    ChartRange,
-    Record<ChartMetric, ChartPoint[]>
-  > | null;
-  hasGrowthHistory: boolean;
+  /** One point per UTC day that has a snapshot, oldest first */
+  daily: DailyPoint[];
   lastUpdated: string;
   trackingSince: string;
 }
@@ -135,107 +128,85 @@ export async function getInstagramGrowth(
   return summarize(rows);
 }
 
+/**
+ * The two figures in the dashboard header: when tracking began and the
+ * latest day's change. Only reads saved snapshots, never Instagram, so it's
+ * quick enough for every dashboard page. Cached per request: the header and
+ * the stat cards both use it.
+ */
+export const getSnapshotSummary = cache(
+  async (
+    userId: string,
+    username: string,
+  ): Promise<{ trackingSince: string | null; todayGain: number | null }> => {
+    const now = Date.now();
+    const snapshots = (since: number) =>
+      supabaseAdmin
+        .from("instagram_snapshots")
+        .select("followers, captured_at")
+        .eq("user_id", userId)
+        .eq("username", normalizeUsername(username))
+        .gte("captured_at", new Date(since).toISOString())
+        .order("captured_at", { ascending: true });
+
+    const [first, recent] = await Promise.all([
+      // Same one-year window as getInstagramGrowth, so the dates agree.
+      snapshots(now - 366 * DAY_MS).limit(1),
+      snapshots(now - 3 * DAY_MS),
+    ]);
+    if (first.error || recent.error) {
+      console.error(
+        "Reading the snapshot summary failed:",
+        first.error ?? recent.error,
+      );
+      return { trackingSince: null, todayGain: null };
+    }
+
+    // Compare the latest snapshot with the last one from the day before. If
+    // it's over a day old, or that day was missed, there's no "today" to show.
+    const rows = recent.data ?? [];
+    const latest = rows.at(-1);
+    let todayGain: number | null = null;
+    if (latest && now - Date.parse(latest.captured_at) < DAY_MS) {
+      const today = startOfUtcDay(Date.parse(latest.captured_at));
+      const before = rows.findLast((r) => Date.parse(r.captured_at) < today);
+      if (before && Date.parse(before.captured_at) >= today - DAY_MS) {
+        todayGain = latest.followers - before.followers;
+      }
+    }
+
+    return { trackingSince: first.data?.[0]?.captured_at ?? null, todayGain };
+  },
+);
+
 function summarize(rows: Snapshot[]): InstagramGrowth {
   const first = rows[0];
   const latest = rows[rows.length - 1];
-  const hasGrowthHistory = rows.length >= 2;
 
   return {
     growthStats: {
-      totalGrowth: hasGrowthHistory ? latest.followers - first.followers : null,
+      totalGrowth: rows.length >= 2 ? latest.followers - first.followers : null,
       followers: latest.followers,
       following: latest.following,
       posts: latest.posts,
     },
-    // Built from the first snapshot on, so the line starts as one point and
-    // extends with every daily snapshot.
-    chartDataByRange: {
-      "7d": series(rows, dayBuckets()),
-      "4w": series(rows, weekBuckets()),
-      "12m": series(rows, monthBuckets()),
-    },
-    hasGrowthHistory,
+    daily: dailyPoints(rows),
     lastUpdated: latest.captured_at,
     trackingSince: first.captured_at,
   };
 }
 
-interface Bucket {
-  label: string;
-  start: number;
-  end: number;
-}
-
-const fmt = (t: number, opts: Intl.DateTimeFormatOptions) =>
-  new Date(t).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
-
-function startOfUtcDay(t: number) {
+export function startOfUtcDay(t: number) {
   const d = new Date(t);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
-// Last 7 days, one point per day.
-function dayBuckets(): Bucket[] {
-  const today = startOfUtcDay(Date.now());
-  return Array.from({ length: 7 }, (_, i) => {
-    const start = today - (6 - i) * DAY_MS;
-    return {
-      label: fmt(start, { month: "short", day: "numeric" }),
-      start,
-      end: start + DAY_MS,
-    };
-  });
-}
-
-// Last 4 weeks, one point per 7-day stretch ending today.
-function weekBuckets(): Bucket[] {
-  const end = startOfUtcDay(Date.now()) + DAY_MS;
-  return Array.from({ length: 4 }, (_, i) => {
-    const start = end - (4 - i) * 7 * DAY_MS;
-    return {
-      label: fmt(start, { month: "short", day: "numeric" }),
-      start,
-      end: start + 7 * DAY_MS,
-    };
-  });
-}
-
-// Last 12 calendar months, one point per month.
-function monthBuckets(): Bucket[] {
-  const now = new Date();
-  return Array.from({ length: 12 }, (_, i) => {
-    const start = Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth() - (11 - i),
-      1,
-    );
-    const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (10 - i), 1);
-    return { label: fmt(start, { month: "short" }), start, end };
-  });
-}
-
-// Each bucket shows its latest snapshot; buckets with none are skipped.
-// "growth" is followers gained since the first point in the range.
-function series(
-  rows: Snapshot[],
-  buckets: Bucket[],
-): Record<ChartMetric, ChartPoint[]> {
-  const points: { label: string; row: Snapshot }[] = [];
-  for (const b of buckets) {
-    const row = rows.findLast((r) => {
-      const t = Date.parse(r.captured_at);
-      return t >= b.start && t < b.end;
-    });
-    if (row) points.push({ label: b.label, row });
+// The last snapshot of each UTC day. Days without one are left out, so the
+// chart can show the gap instead of inventing a number.
+function dailyPoints(rows: Snapshot[]): DailyPoint[] {
+  const byDay = new Map<number, number>();
+  for (const r of rows) {
+    byDay.set(startOfUtcDay(Date.parse(r.captured_at)), r.followers);
   }
-
-  const base = points[0]?.row.followers ?? 0;
-  return {
-    followers: points.map((p) => ({ label: p.label, value: p.row.followers })),
-    following: points.map((p) => ({ label: p.label, value: p.row.following })),
-    growth: points.map((p) => ({
-      label: p.label,
-      value: p.row.followers - base,
-    })),
-  };
+  return Array.from(byDay, ([day, followers]) => ({ day, followers }));
 }

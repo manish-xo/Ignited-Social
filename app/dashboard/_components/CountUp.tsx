@@ -16,7 +16,7 @@ export default function CountUp({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const format = (n: number) =>
-    `${prefixSign && n > 0 ? "+" : ""}${Math.round(n).toLocaleString("en-US")}`;
+    `${prefixSign && n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 
   useEffect(() => {
     const el = ref.current;

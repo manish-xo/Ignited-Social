@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth · C · Split-flap board · Ignited Social prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Split-flap board: charcoal housing, warm-white flaps, signal yellow. */
+  :root {
+    --ground: #131417;
+    --housing: #1c1e22;
+    --flap: #2a2d33;
+    --flap-lo: #24272c;
+    --glyph: #f2eee3;
+    --signal: #ffcd1c;
+    --text: #ecebe6;
+    --text-2: #b4b5bb;
+    --text-3: #9a9ba2;
+    --rule: #30333a;
+    --up: #7fdc9c;
+    --selection: #5a4a00;
+    --selection-text: #fff;
+    --focus: #ffcd1c;
+    --font-ui: "Barlow", ui-sans-serif, system-ui, sans-serif;
+    --font-flap: "Barlow Condensed", ui-sans-serif, sans-serif;
+    --font-figure: "Barlow Condensed", sans-serif;
+    --figure-weight: 600;
+    --radius: 10px;
+  }
+  .cond { font-family: var(--font-flap); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+
+  /* shell */
+  .bar { background: #0d0e10; border-bottom: 1px solid var(--rule); }
+  .bar__row { display: flex; align-items: center; gap: 18px; height: 62px; }
+  .bar__nav { display: flex; gap: 4px; }
+  .bar__nav a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; color: var(--text-2); }
+  .bar__nav a:hover { color: var(--text); background: var(--housing); }
+  .bar__nav a[aria-current="page"] { background: var(--signal); color: #131417; }
+  .bar__who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--text-2); }
+  .bar__out { min-height: 38px; padding: 0 14px; border: 1px solid #44474f; border-radius: 8px; background: none; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .bar__out:hover { border-color: var(--text); }
+  @media (max-width: 560px) { .bar__handle { display: none; } .bar__row { gap: 10px; } .bar__nav a { padding: 0 12px; } }
+
+  main { padding: 30px 0 120px; }
+  .title { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 24px; }
+  .title h1 { font-family: var(--font-flap); font-weight: 600; font-size: 34px; line-height: 1; letter-spacing: 0.01em; }
+  .title__who { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--text-2); }
+  .example { padding: 2px 8px; border-radius: 4px; background: var(--signal); color: #131417; font-family: var(--font-flap); font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .title__read { font-size: 14px; color: var(--text-3); }
+
+  /* the board */
+  .board { margin-top: 20px; background: var(--housing); border-radius: 14px; padding: 22px 24px 24px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 40px; align-items: end; }
+  .row { display: grid; gap: 8px; }
+  .row__label { font-family: var(--font-flap); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+  .flaps { display: flex; gap: 4px; font-family: var(--font-flap); font-weight: 600; line-height: 1; }
+  .flap { position: relative; display: grid; place-items: center; width: 0.66em; height: 1.18em; border-radius: 0.07em; background: linear-gradient(var(--flap) 0 50%, var(--flap-lo) 50% 100%); color: var(--glyph); overflow: hidden; }
+  .flap--punct { width: 0.36em; }
+  .flap::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--ground); }
+  .flap.is-flipping { animation: flip 90ms linear; }
+  @keyframes flip { 50% { transform: scaleY(0.2); } }
+  .row--main .flaps { font-size: 96px; }
+  .rows { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 16px 40px; }
+  .rows .flaps { font-size: 46px; }
+  .row__sub { font-size: 14px; color: var(--text-2); }
+  .row__sub .up { color: var(--up); font-weight: 600; }
+
+  /* chart + Maya */
+  .split { margin-top: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
+  .panel { background: var(--housing); border-radius: 14px; }
+  .chartcard { padding: 20px 22px 16px; }
+  .chartcard__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .chartcard h2 { font-size: 19px; font-weight: 600; }
+  .chartcard__how { font-size: 14px; color: var(--text-3); margin-top: 2px; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg { --seg-bg: #131417; --seg-text: var(--text-2); --seg-text-hover: var(--text); --seg-on-bg: var(--signal); --seg-on-text: #131417; --seg-radius: 8px; }
+  .chartbox { height: 340px; margin-top: 16px; --chart-line: var(--signal); --chart-fill: rgb(255 205 28 / 0.09); --chart-grid: var(--rule); --chart-text: var(--text-3); --chart-dot: var(--housing); --font-axis: var(--font-flap); --tip-bg: var(--glyph); --tip-text: #131417; }
+
+  .maya { padding: 22px; display: grid; gap: 16px; }
+  .maya__who { display: flex; align-items: center; gap: 14px; }
+  .maya__tile { display: grid; place-items: center; width: 64px; height: 76px; border-radius: 6px; background: linear-gradient(var(--flap) 0 50%, var(--flap-lo) 50% 100%); font-family: var(--font-flap); font-weight: 600; font-size: 56px; color: var(--signal); position: relative; }
+  .maya__tile::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--ground); }
+  .maya h2 { font-family: var(--font-flap); font-weight: 600; font-size: 40px; line-height: 1; letter-spacing: 0.01em; }
+  .maya__role { margin-top: 4px; font-size: 15px; color: var(--text-2); }
+  .maya__note { font-size: 16px; color: var(--text); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--signal); color: #131417; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color 160ms ease-out; }
+  .btn:hover { background: #ffdd5c; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn--line { background: transparent; color: var(--text); border: 1px solid #55585f; }
+  .btn--line:hover { background: var(--flap); }
+  .maya .btn { width: 100%; }
+  .maya__rate { border-top: 1px solid var(--rule); padding-top: 12px; display: grid; gap: 2px; }
+  .maya__rate .stars { --star: var(--signal); }
+  .maya__rate .rating-note { color: var(--text-2); }
+
+  /* daily snapshots board */
+  .snaps { margin-top: 22px; padding: 20px 22px 8px; }
+  .snaps h2 { font-size: 19px; font-weight: 600; }
+  .snaps p { font-size: 14px; color: var(--text-3); margin-top: 2px; }
+  .snaps table { width: 100%; margin-top: 14px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .snaps th { text-align: right; font-family: var(--font-flap); font-weight: 600; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+  .snaps th:first-child, .snaps td:first-child { text-align: left; }
+  .snaps td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--rule); font-family: var(--font-flap); font-weight: 600; font-size: 22px; color: var(--glyph); }
+  .snaps tr:last-child td { border-bottom: 0; }
+  .snaps td.up { color: var(--up); }
+  .snaps tr.is-today td:first-child { color: var(--signal); }
+  .snaps__wrap { overflow-x: auto; }
+
+  /* targeting */
+  .brief { margin-top: 22px; padding: 22px 24px 24px; }
+  .brief__top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px 24px; }
+  .brief h2 { font-family: var(--font-flap); font-weight: 600; font-size: 30px; line-height: 1; letter-spacing: 0.01em; }
+  .brief__intro { margin-top: 6px; color: var(--text-2); }
+  .brief dl { margin-top: 18px; display: grid; grid-template-columns: 200px minmax(0, 1fr); border-top: 1px solid var(--rule); }
+  .brief dt { padding: 13px 16px 13px 0; border-bottom: 1px solid var(--rule); font-family: var(--font-flap); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+  .brief dd { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .brief dd.notes { font-size: 17px; color: var(--glyph); }
+  .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border-radius: 6px; background: var(--flap); font-size: 14px; font-weight: 500; }
+  .chip--handle { color: var(--signal); }
+  .chip--tag { background: #131417; border: 1px solid var(--rule); }
+  .goal-first { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--signal); color: #131417; font-family: var(--font-flap); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .empty { --empty-border: #44474f; color: var(--text-2); }
+  .empty b { color: var(--signal); font-family: var(--font-flap); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  @media (max-width: 1100px) {
+    .board { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .row--main .flaps { font-size: 64px; }
+    .rows { grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+    .rows .flaps { font-size: 34px; }
+    .brief dl { grid-template-columns: 1fr; }
+    .brief dt { border-bottom: 0; padding: 12px 0 2px; }
+    .board, .chartcard, .snaps, .brief, .maya { padding-left: 16px; padding-right: 16px; }
+    .chartbox { height: 250px; }
+  }
+  @media (max-width: 400px) {
+    .row--main .flaps { font-size: 56px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar__row">
+    <a href="#" id="logo" aria-label="Ignited Social, Growth"></a>
+    <nav class="bar__nav" aria-label="Dashboard">
+      <a href="#" aria-current="page">Growth</a>
+      <a href="#">Billing</a>
+    </nav>
+    <div class="bar__who"><span class="bar__handle">@northside.cuts</span><button class="bar__out" type="button">Sign out</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="title">
+    <div>
+      <h1>Growth</h1>
+      <p class="title__who">@northside.cuts <span class="example">Example account</span></p>
+    </div>
+    <p class="title__read" id="when"></p>
+  </div>
+
+  <section class="board" aria-label="Account stats" id="board"></section>
+
+  <div class="split">
+    <section class="chartcard panel" aria-labelledby="chart-title">
+      <div class="chartcard__top">
+        <div>
+          <h2 id="chart-title">Follower chart</h2>
+          <p class="chartcard__how">One snapshot of your public profile, every day.</p>
+        </div>
+        <div class="ctrl" id="ctrl">
+          <div class="seg" role="group" aria-label="What to show" id="metric">
+            <button type="button" data-value="followers">Followers</button>
+            <button type="button" data-value="following">Following</button>
+            <button type="button" data-value="growth">New</button>
+          </div>
+          <div class="seg" role="group" aria-label="Time range" id="range">
+            <button type="button" data-value="7d">7D</button>
+            <button type="button" data-value="4w">4W</button>
+            <button type="button" data-value="12m">12M</button>
+          </div>
+        </div>
+      </div>
+      <div class="chartbox" id="chart"></div>
+    </section>
+
+    <aside class="maya panel" aria-labelledby="mgr-name">
+      <div class="maya__who">
+        <span class="maya__tile" aria-hidden="true">M</span>
+        <div>
+          <h2 id="mgr-name">Maya</h2>
+          <p class="maya__role">Your Brand Manager</p>
+        </div>
+      </div>
+      <p class="maya__note" id="note"></p>
+      <a class="btn" id="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email Maya</a>
+      <div class="maya__rate"><div id="stars"></div><p class="rating-note" id="rating-note"></p></div>
+    </aside>
+  </div>
+
+  <section class="snaps panel" aria-labelledby="snaps-title" id="snaps">
+    <h2 id="snaps-title">Daily snapshots</h2>
+    <p>The last seven reads of your public profile, newest first.</p>
+    <div class="snaps__wrap"><table id="snaps-table"></table></div>
+  </section>
+
+  <section class="brief panel" aria-labelledby="brief-title">
+    <div class="brief__top">
+      <div>
+        <h2 id="brief-title">Targeting &amp; strategy</h2>
+        <p class="brief__intro">What you told us in onboarding. Maya works from this.</p>
+      </div>
+      <a class="btn btn--line" id="change">Request a change</a>
+    </div>
+    <dl>
+      <dt>Goals</dt><dd data-t="goals"></dd>
+      <dt>Niche</dt><dd data-t="niche"></dd>
+      <dt>Audience</dt><dd data-t="audience"></dd>
+      <dt>Locations</dt><dd data-t="locations"></dd>
+      <dt>Location reach</dt><dd data-t="reach"></dd>
+      <dt>Target gender</dt><dd data-t="gender"></dd>
+      <dt>Maximum following</dt><dd data-t="max"></dd>
+      <dt>Similar accounts</dt><dd data-t="similar"></dd>
+      <dt>Hashtags</dt><dd data-t="hashtags"></dd>
+      <dt>Notes for Maya</dt><dd class="notes" data-t="notes"></dd>
+    </dl>
+  </section>
+</main>
+
+<script src="shared/logo.js"></script>
+<script src="shared/app.js"></script>
+<script>
+(function () {
+  const { fmt, signed, dShort, view } = IG;
+  document.getElementById("logo").innerHTML = igLogo({ circle: "#ffcd1c", ig: "#131417", text: "#ecebe6", width: 104 });
+  IG.fillTargeting(document);
+  document.getElementById("email").href = IG.emailManager();
+  document.getElementById("change").href = IG.changeTargeting();
+  IG.stars(document.getElementById("stars"), document.getElementById("rating-note"));
+
+  let range = "4w", metric = "followers", state = IG.initialState();
+  const chartHost = document.getElementById("chart");
+  const chart = IG.liveChart(chartHost, () => (view(state).hasHistory ? { range, metric } : null));
+  IG.pills(document.getElementById("range"), range, (v) => { range = v; chart.redraw(); });
+  IG.pills(document.getElementById("metric"), metric, (v) => { metric = v; chart.redraw(); });
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const flaps = (text) => [...text].map((c) => `<span class="flap${/[0-9A-Z+−—]/.test(c) ? "" : " flap--punct"}" data-c="${c}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+  // The signature: every figure arrives the way a station board updates, flap by flap.
+  function spin(root) {
+    if (reduce) return;
+    root.querySelectorAll(".flap").forEach((f, i) => {
+      const target = f.dataset.c;
+      if (!/[0-9]/.test(target)) return;
+      let n = 4 + (i % 5);
+      const tick = () => {
+        f.classList.remove("is-flipping"); void f.offsetWidth; f.classList.add("is-flipping");
+        f.textContent = n > 0 ? String((+target + n) % 10) : target;
+        if (n-- > 0) setTimeout(tick, 70);
+      };
+      setTimeout(tick, i * 25);
+    });
+  }
+
+  function render() {
+    const v = view(state), s = v.stats;
+    document.getElementById("when").textContent = v.updatedAt ? `Read from Instagram ${dShort(v.updatedAt)}, 06:10` : "Waiting for the first read from Instagram";
+    const val = (n, sign) => (n === null ? "—" : sign ? signed(n) : fmt(n));
+    const board = document.getElementById("board");
+    board.innerHTML = `
+      <div class="row row--main" aria-label="Followers: ${s.followers === null ? "not read yet" : fmt(s.followers)}">
+        <span class="row__label">Followers</span>
+        <div class="flaps" aria-hidden="true">${flaps(val(s.followers))}</div>
+        <span class="row__sub">${s.followers === null ? "Shows after your first snapshot" : `On ${dShort(v.updatedAt)}`}</span>
+      </div>
+      <div class="rows">
+        <div class="row" aria-label="Total growth: ${s.totalGrowth === null ? "not available yet" : signed(s.totalGrowth)}">
+          <span class="row__label">Total growth</span>
+          <div class="flaps" aria-hidden="true">${flaps(val(s.totalGrowth, true))}</div>
+          <span class="row__sub">${s.totalGrowth === null ? (s.followers === null ? "Starts once tracking does" : "Shows from your second snapshot") : `<span class="up">Since ${dShort(v.trackingSince)}</span>, when tracking started`}</span>
+        </div>
+        <div class="row" aria-label="Following: ${val(s.following)}">
+          <span class="row__label">Following</span>
+          <div class="flaps" aria-hidden="true">${flaps(val(s.following))}</div>
+          <span class="row__sub">${s.following === null ? "After the first snapshot" : `Your limit: ${IG.TARGETING.maxFollowing}`}</span>
+        </div>
+        <div class="row" aria-label="Posts: ${val(s.posts)}">
+          <span class="row__label">Posts</span>
+          <div class="flaps" aria-hidden="true">${flaps(val(s.posts))}</div>
+          <span class="row__sub">${s.posts === null ? "After the first snapshot" : "On your profile"}</span>
+        </div>
+      </div>`;
+    spin(board);
+    document.getElementById("note").textContent = v.note;
+
+    // Daily snapshots table: only real reads, newest first.
+    const table = document.getElementById("snaps-table");
+    const reads = state === "live" ? IG.snapshots.slice(-8) : state === "first" ? [IG.snapshots[0]] : [];
+    if (!reads.length) {
+      table.innerHTML = `<tbody><tr><td colspan="5" style="text-align:left;font-family:var(--font-ui);font-size:15px;font-weight:400;color:var(--text-2)">No reads yet. The first row appears with your first snapshot.</td></tr></tbody>`;
+    } else {
+      const rows = reads.map((r, i) => ({ r, d: i ? r.followers - reads[i - 1].followers : null })).slice(state === "live" ? 1 : 0).reverse();
+      const shownDate = (r) => (state === "first" ? IG.TODAY : r.date);
+      table.innerHTML = `<thead><tr><th scope="col">Date</th><th scope="col">Followers</th><th scope="col">Change</th><th scope="col">Following</th><th scope="col">Posts</th></tr></thead><tbody>${rows
+        .map(({ r, d }, i) => `<tr class="${i === 0 ? "is-today" : ""}"><td>${dShort(shownDate(r)).toUpperCase()}</td><td>${fmt(r.followers)}</td><td class="${d > 0 ? "up" : ""}">${d === null ? "—" : signed(d)}</td><td>${fmt(r.following)}</td><td>${fmt(r.posts)}</td></tr>`)
+        .join("")}</tbody>`;
+    }
+
+    document.getElementById("ctrl").hidden = !v.hasHistory;
+    if (v.hasHistory) chart.draw();
+    else {
+      chartHost.removeAttribute("role"); chartHost.removeAttribute("aria-label"); chartHost.tabIndex = -1;
+      chartHost.innerHTML = state === "first"
+        ? `<div class="chart__empty empty"><b>First snapshot · ${dShort(v.updatedAt)}</b><p>One point a day from here. The line appears tomorrow and fills in over the first weeks.</p></div>`
+        : `<div class="chart__empty empty"><b>Waiting for the first read</b><p>Outreach starts within 24 to 48 hours of setup. Your chart starts with the first snapshot.</p></div>`;
+    }
+  }
+  document.fonts.ready.then(render);
+  IG.protoBar("c", state, (s) => { state = s; render(); });
+})();
+</script>
+</body>
+</html>

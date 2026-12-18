@@ -1,112 +1,117 @@
 import type { ReactNode } from "react";
-import { PencilLine, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supportMailto } from "../../lib/support";
 import type { TargetingStrategy } from "../../lib/types";
-import { CardHeader, Eyebrow, GlassCard, Muted } from "../ui";
+import EditAnswers from "./EditAnswers";
+import TagList from "./TagList";
 
-const NOT_SET = <Muted>Not set</Muted>;
-
-function Chips({
-  items,
-  tone = "neutral",
+/** One grey tile. Takes the full row unless `half`. */
+function Item({
+  label,
+  half,
+  children,
 }: {
-  items: string[];
-  tone?: "neutral" | "action" | "success";
+  label: string;
+  half?: boolean;
+  children: ReactNode;
 }) {
-  if (!items.length) return NOT_SET;
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
-        <span
-          key={item}
-          className={cn(
-            "rounded-full px-2.5 py-1 text-xs font-medium",
-            tone === "action" && "bg-action/10 text-action",
-            tone === "success" && "bg-success-bg text-success-ink",
-            tone === "neutral" && "glass-inset text-ink",
-          )}
-        >
-          {item}
-        </span>
-      ))}
+    <div
+      className={cn(
+        "min-w-0 rounded-lg bg-subtle-bg px-3.5 py-3",
+        !half && "col-span-2",
+      )}
+    >
+      <dt className="mb-1.5 text-sm font-semibold tracking-[-0.028em] text-ink">
+        {label}
+      </dt>
+      <dd className="text-[15px] leading-[1.45] text-secondary [overflow-wrap:anywhere]">
+        {children}
+      </dd>
     </div>
   );
 }
 
-function Item({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <Eyebrow>{label}</Eyebrow>
-      <div className="mt-1.5 text-sm font-medium text-ink">{children}</div>
-    </div>
-  );
-}
+const tags = (items: string[]) =>
+  items.length ? <TagList items={items} /> : "Not set";
 
 export default function TargetingCard({
   targeting: t,
+  answers,
+  manager,
   username,
 }: {
   targeting: TargetingStrategy;
+  /** Saved onboarding answers, for the Edit dialog */
+  answers: Record<string, unknown>;
+  manager: string;
   username: string | null;
 }) {
   return (
-    <GlassCard>
-      <CardHeader
-        icon={Target}
-        title="Targeting & strategy"
-        subtitle="What you told us during onboarding. Your manager works from this."
-        action={
-          <a
-            href={supportMailto(
-              "Change my targeting",
-              username ? `Instagram: @${username}\n\nWhat I'd like to change:\n` : undefined,
-            )}
-            className="glass-inset inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-ink transition-colors duration-300 hover:text-action"
-          >
-            <PencilLine size={13} />
-            Request a change
-          </a>
-        }
-      />
-
-      {t.targetAudience && (
-        <blockquote className="glass-inset mt-5 rounded-2xl p-4 text-sm italic leading-relaxed text-secondary">
-          &ldquo;{t.targetAudience}&rdquo;
-        </blockquote>
-      )}
-
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Item label="Niche">{t.niche ?? NOT_SET}</Item>
-        <Item label="Max following">{t.maxFollowing ?? NOT_SET}</Item>
-        <Item label="Target gender">{t.targetGender ?? NOT_SET}</Item>
-        <Item label="Location reach">{t.locationAccuracy ?? NOT_SET}</Item>
+    <section data-reveal className="dash-card p-4 sm:p-[18px]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold leading-tight tracking-[-0.028em] text-ink">
+            Targeting &amp; strategy
+          </h2>
+          <p className="mt-0.5 text-[13.5px] text-secondary">
+            From your onboarding. {manager} works from this.
+          </p>
+        </div>
+        <EditAnswers answers={answers} manager={manager} />
       </div>
 
-      <div className="mt-5 grid gap-5 border-t border-ink/5 pt-5 md:grid-cols-2">
+      <dl className="mt-3 grid grid-cols-2 gap-1.5">
         <Item label="Goals">
-          <Chips items={t.goals} />
+          {t.goals.length ? (
+            <ul className="space-y-1">
+              {t.goals.map((goal) => (
+                <li key={goal}>{goal}</li>
+              ))}
+            </ul>
+          ) : (
+            "Not set"
+          )}
+        </Item>
+        <Item label="Audience">{t.targetAudience ?? "Not set"}</Item>
+        <Item label="Niche">{t.niche ?? "Not set"}</Item>
+        <Item label="Target gender" half>
+          {t.targetGender ?? "Not set"}
+        </Item>
+        <Item label="Max following" half>
+          {t.maxFollowing ?? "Not set"}
         </Item>
         <Item label="Locations">
-          <Chips items={t.locations} tone="action" />
+          {tags(t.locations)}
+          {t.locationAccuracy && (
+            <p className="mt-2 text-[13.5px]">Reach: {t.locationAccuracy}</p>
+          )}
         </Item>
-        <Item label="Accounts like yours">
-          <Chips items={t.inspirationalProfiles} />
-        </Item>
-        <Item label="Hashtags">
-          <Chips items={t.hashtags} tone="success" />
-        </Item>
-      </div>
-
-      {t.additionalInfo && (
-        <div className="mt-5 border-t border-ink/5 pt-5">
+        {t.languages.length > 0 && (
+          <Item label="Languages">{tags(t.languages)}</Item>
+        )}
+        <Item label="Similar accounts">{tags(t.inspirationalProfiles)}</Item>
+        <Item label="Hashtags">{tags(t.hashtags)}</Item>
+        {t.additionalInfo && (
           <Item label="Notes for your manager">
-            <p className="font-normal leading-relaxed text-secondary">
-              {t.additionalInfo}
+            <p className="whitespace-pre-line rounded-lg rounded-bl bg-ink px-3.5 py-3 text-sm leading-[1.55] text-canvas">
+              &ldquo;{t.additionalInfo}&rdquo;
             </p>
           </Item>
-        </div>
-      )}
-    </GlassCard>
+        )}
+      </dl>
+
+      <a
+        href={supportMailto(
+          "Change my targeting",
+          username
+            ? `Instagram: @${username}\n\nWhat I'd like to change:\n`
+            : undefined,
+        )}
+        className="mt-3.5 flex min-h-11 items-center justify-center rounded-full bg-subtle-bg px-4 text-[13.5px] font-semibold tracking-[-0.018em] text-ink outline-none transition-colors duration-150 hover:bg-action-tint-bg hover:text-action-active focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
+      >
+        Ask {manager} to change something
+      </a>
+    </section>
   );
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
+import { getSnapshotSummary } from "@/lib/instagram/growth";
 import type { DashboardShellData } from "./types";
 
 /**
@@ -81,10 +82,14 @@ export const getDashboardUser = cache(async () => {
 
 export async function getShellData(): Promise<DashboardShellData> {
   const u = await getDashboardUser();
+  const snapshots = u.instagramUsername
+    ? await getSnapshotSummary(u.user.id, u.instagramUsername)
+    : { trackingSince: null, todayGain: null };
   return {
     instagramUsername: u.instagramUsername,
     profilePicUrl: u.profilePicUrl,
     planName: u.planSlug ? getPlan(u.planSlug).name : null,
     subscriptionStatus: u.subscription?.status ?? null,
+    ...snapshots,
   };
 }

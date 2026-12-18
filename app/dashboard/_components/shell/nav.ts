@@ -1,4 +1,4 @@
-import { BarChart3, CreditCard } from "lucide-react";
+import { TrendingUp, CreditCard } from "lucide-react";
 
 // Growth first, Billing second.
 export const NAV_ITEMS = [
@@ -6,14 +6,12 @@ export const NAV_ITEMS = [
     href: "/dashboard",
     label: "Growth",
     title: "Your growth",
-    subtitle: "Followers, reach and what your manager is targeting.",
-    icon: BarChart3,
+    icon: TrendingUp,
   },
   {
     href: "/dashboard/billing",
     label: "Billing",
     title: "Plan & billing",
-    subtitle: "Your plan, subscriptions and every payment.",
     icon: CreditCard,
   },
 ] as const;

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth · B · Riso print · Ignited Social prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  /* Riso print: two inks, fluorescent pink and green, overprinting on white stock. */
+  :root {
+    --paper: #ffffff;
+    --ground: #ffffff;
+    --pink: #ff48b0;
+    --green: #00a95c;
+    --green-ink: #007a42;   /* green at text size */
+    --black: #161616;
+    --text: #161616;
+    --text-2: #45454a;
+    --text-3: #5d5d63;
+    --rule: #e3e1e6;
+    --pink-wash: #ffe3f2;
+    --selection: #ffc7e6;
+    --focus: #161616;
+    --font-ui: "Figtree", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque", ui-sans-serif, sans-serif;
+    --font-figure: "Bricolage Grotesque", sans-serif;
+    --figure-weight: 800;
+    --radius: 18px;
+  }
+  body {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .display { font-family: var(--font-display); font-weight: 800; font-variation-settings: "opsz" 96, "wdth" 78; line-height: 0.88; letter-spacing: -0.02em; }
+  .fig { font-family: var(--font-figure); font-weight: 800; font-variation-settings: "opsz" 96, "wdth" 75; line-height: 0.9; letter-spacing: -0.02em; }
+  .ink-pink { color: var(--pink); }
+  .over { mix-blend-mode: multiply; }
+
+  /* shell: the masthead is printed in pink */
+  .bar { background: var(--pink); color: var(--black); }
+  .bar__row { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .bar__nav { display: flex; gap: 4px; }
+  .bar__nav a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; }
+  .bar__nav a:hover { background: rgb(22 22 22 / 0.08); }
+  .bar__nav a[aria-current="page"] { background: var(--black); color: #fff; }
+  .bar__who { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; }
+  .bar__out { min-height: 38px; padding: 0 14px; border: 2px solid var(--black); border-radius: 999px; background: none; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .bar__out:hover { background: var(--black); color: #fff; }
+  @media (max-width: 560px) { .bar__handle { display: none; } .bar__row { gap: 10px; } .bar__nav a { padding: 0 12px; } }
+
+  main { padding: 32px 0 120px; }
+  .top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+
+  /* Maya's poster */
+  .poster { position: relative; background: var(--pink-wash); border-radius: var(--radius); padding: 26px; display: grid; gap: 20px; overflow: hidden; }
+  .poster__art { position: relative; height: 230px; margin: -6px -6px 0; }
+  .poster__art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .poster__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  .poster h2 { font-size: 72px; }
+  .poster__role { font-size: 17px; font-weight: 700; }
+  .poster__status { display: grid; gap: 6px; }
+  .poster__status span { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green-ink); }
+  .poster__status p { font-size: 19px; line-height: 1.45; max-width: 36ch; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 2px solid var(--black); border-radius: 999px; background: var(--black); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; }
+  .btn:hover { background: #fff; color: var(--black); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn--line { background: transparent; color: var(--black); }
+  .btn--line:hover { background: var(--black); color: #fff; }
+  .poster__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .poster__rate { border-top: 2px solid var(--black); padding-top: 14px; display: grid; gap: 2px; }
+  .poster__rate .stars { --star: var(--black); }
+
+  /* the account */
+  .acct { display: grid; gap: 18px; align-content: start; }
+  .acct__who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 15px; color: var(--text-2); }
+  .acct__who b { color: var(--text); }
+  .example { display: inline-block; margin-left: 8px; padding: 2px 9px; border: 2px solid var(--green-ink); border-radius: 999px; color: var(--green-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .acct__big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+  .acct__big .fig { font-size: clamp(88px, 10vw, 148px); padding-bottom: 0.08em; position: relative; }
+  .acct__big .fig .shadow { position: absolute; left: 4px; top: 3px; color: var(--pink); mix-blend-mode: multiply; z-index: -1; }
+  .acct__big .display { font-size: clamp(32px, 3.2vw, 46px); }
+  .acct__lead { font-size: 19px; line-height: 1.5; color: var(--text-2); max-width: 50ch; }
+  .acct__lead strong { color: var(--text); }
+  .acct__lead .up { color: var(--green-ink); }
+  .acct__small { display: flex; flex-wrap: wrap; gap: 10px 32px; padding: 14px 0; border-top: 2px solid var(--black); border-bottom: 2px solid var(--black); }
+  .acct__small div { display: flex; align-items: baseline; gap: 10px; }
+  .acct__small .fig { font-size: 42px; }
+  .acct__small span { font-size: 15px; color: var(--text-2); }
+  .chartbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .chartbar h2 { font-size: 20px; font-weight: 700; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg { --seg-bg: transparent; --seg-border: 2px solid var(--black); --seg-text: var(--text); --seg-hover: var(--pink-wash); --seg-on-bg: var(--black); --seg-on-text: #fff; }
+  .chartbox { height: 270px; --chart-line: var(--green); --chart-fill: var(--pink); --chart-grid: var(--rule); --chart-text: var(--text-3); --chart-dot: #fff; --font-axis: var(--font-ui); --tip-bg: var(--black); --tip-text: #fff; --line-width: 3.5; }
+  .chartbox svg path[fill]:not([fill="none"]) { mix-blend-mode: multiply; opacity: 0.55; }
+  .chartbox .chart__line { mix-blend-mode: multiply; transform: translate(2px, -2px); }
+
+  /* targeting */
+  .brief { margin-top: 56px; }
+  .brief__top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+  .brief h2 { font-size: clamp(44px, 5vw, 72px); }
+  .brief__intro { margin-top: 10px; font-size: 17px; color: var(--text-2); max-width: 58ch; }
+  .brief__grid { margin-top: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .block { border-radius: var(--radius); padding: 20px 20px 22px; display: grid; gap: 8px; align-content: start; background: #f6f6f8; }
+  .block h3 { font-family: var(--font-display); font-weight: 800; font-variation-settings: "opsz" 48, "wdth" 80; font-size: 26px; line-height: 1; }
+  .block dt { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--green-ink); margin-top: 6px; }
+  .block--wide { grid-column: span 2; }
+  .block--notes { grid-column: 1 / -1; background: var(--pink-wash); }
+  .block--notes dd { font-size: 19px; line-height: 1.5; max-width: 70ch; }
+  .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 2px solid var(--black); border-radius: 999px; font-size: 14px; font-weight: 600; background: #fff; }
+  .chip--handle { border-color: var(--green-ink); color: var(--green-ink); }
+  .chip--tag { border-color: var(--pink); background: var(--pink); color: var(--black); }
+  .goal-first { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--green-ink); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  .empty { --empty-border: var(--pink); color: var(--text-2); }
+  .empty b { color: var(--green-ink); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  @media (max-width: 1100px) {
+    .top { grid-template-columns: 1fr; }
+    .brief__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .poster { padding: 20px 16px; }
+    .poster__art { height: 170px; }
+    .poster h2 { font-size: 56px; }
+    .brief__grid { grid-template-columns: 1fr; }
+    .block--wide { grid-column: auto; }
+    .poster__actions .btn { width: 100%; }
+    .chartbox { height: 230px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap bar__row">
+    <a href="#" id="logo" aria-label="Ignited Social, Growth"></a>
+    <nav class="bar__nav" aria-label="Dashboard">
+      <a href="#" aria-current="page">Growth</a>
+      <a href="#">Billing</a>
+    </nav>
+    <div class="bar__who"><span class="bar__handle">@northside.cuts</span><button class="bar__out" type="button">Sign out</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1 class="sr-only">Growth</h1>
+  <div class="top">
+    <section class="poster" aria-labelledby="mgr-name">
+      <div class="poster__art" aria-hidden="true">
+        <svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><circle cx="4.5" cy="4.5" r="3.1" fill="#ff48b0"/></pattern>
+          </defs>
+          <text x="200" y="212" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="290" style="font-variation-settings:'opsz' 96,'wdth' 75" fill="url(#dots)">M</text>
+          <text x="210" y="205" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="290" style="font-variation-settings:'opsz' 96,'wdth' 75;mix-blend-mode:multiply" fill="none" stroke="#00a95c" stroke-width="5">M</text>
+        </svg>
+      </div>
+      <div class="poster__who">
+        <h2 class="display" id="mgr-name">Maya</h2>
+        <p class="poster__role">Your Brand Manager</p>
+      </div>
+      <div class="poster__status">
+        <span>Campaign status</span>
+        <p id="note"></p>
+      </div>
+      <div class="poster__actions">
+        <a class="btn" id="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email Maya</a>
+      </div>
+      <div class="poster__rate"><div id="stars"></div><p class="rating-note" id="rating-note"></p></div>
+    </section>
+
+    <section class="acct" aria-labelledby="acct-title">
+      <div class="acct__who">
+        <p><b id="acct-title">@northside.cuts</b><span class="example">Example account</span></p>
+        <p id="when"></p>
+      </div>
+      <div id="headline"></div>
+      <div class="acct__small" id="small"></div>
+      <div class="chartbar">
+        <h2>Follower chart</h2>
+        <div class="ctrl" id="ctrl">
+          <div class="seg" role="group" aria-label="What to show" id="metric">
+            <button type="button" data-value="followers">Followers</button>
+            <button type="button" data-value="following">Following</button>
+            <button type="button" data-value="growth">New</button>
+          </div>
+          <div class="seg" role="group" aria-label="Time range" id="range">
+            <button type="button" data-value="7d">7D</button>
+            <button type="button" data-value="4w">4W</button>
+            <button type="button" data-value="12m">12M</button>
+          </div>
+        </div>
+      </div>
+      <div class="chartbox" id="chart"></div>
+    </section>
+  </div>
+
+  <section class="brief" aria-labelledby="brief-title">
+    <div class="brief__top">
+      <div>
+        <h2 class="display" id="brief-title">Targeting &amp; strategy</h2>
+        <p class="brief__intro">What Maya is working from: your answers from onboarding. If any of it has changed, tell Maya so it can be updated.</p>
+      </div>
+      <a class="btn btn--line" id="change">Request a change</a>
+    </div>
+    <div class="brief__grid">
+      <dl class="block"><h3>Goals</h3><dd data-t="goals"></dd></dl>
+      <dl class="block"><h3>Niche</h3><dd data-t="niche"></dd><dt>Audience</dt><dd data-t="audience"></dd></dl>
+      <dl class="block"><h3>Where</h3><dd data-t="locations"></dd><dt>Location reach</dt><dd data-t="reach"></dd></dl>
+      <dl class="block"><h3>Who &amp; how many</h3><dt>Target gender</dt><dd data-t="gender"></dd><dt>Maximum following</dt><dd data-t="max"></dd></dl>
+      <dl class="block block--wide"><h3>Accounts like yours</h3><dd data-t="similar"></dd></dl>
+      <dl class="block block--wide"><h3>Hashtags</h3><dd data-t="hashtags"></dd></dl>
+      <dl class="block block--notes"><h3>Your notes for Maya</h3><dd data-t="notes"></dd></dl>
+    </div>
+  </section>
+</main>
+
+<script src="shared/logo.js"></script>
+<script src="shared/app.js"></script>
+<script>
+(function () {
+  const { fmt, signed, dShort, view } = IG;
+  document.getElementById("logo").innerHTML = igLogo({ circle: "#161616", ig: "#ff48b0", text: "#161616", width: 104 });
+  IG.fillTargeting(document);
+  document.getElementById("email").href = IG.emailManager();
+  document.getElementById("change").href = IG.changeTargeting();
+  IG.stars(document.getElementById("stars"), document.getElementById("rating-note"));
+
+  let range = "4w", metric = "followers", state = IG.initialState();
+  const chartHost = document.getElementById("chart");
+  const chart = IG.liveChart(chartHost, () => (view(state).hasHistory ? { range, metric } : null));
+  IG.pills(document.getElementById("range"), range, (v) => { range = v; chart.redraw(); });
+  IG.pills(document.getElementById("metric"), metric, (v) => { metric = v; chart.redraw(); });
+
+  function render() {
+    const v = view(state), s = v.stats;
+    document.getElementById("note").textContent = v.note;
+    document.getElementById("when").textContent = v.updatedAt ? `Read from Instagram ${dShort(v.updatedAt)}, 06:10` : "No snapshot yet";
+    const big = (n) => `<span class="fig">${n}<span class="shadow" aria-hidden="true">${n}</span></span>`;
+    const head = document.getElementById("headline");
+    if (s.followers === null) {
+      head.innerHTML = `<div class="acct__big"><span class="display">Your numbers land here</span></div>
+        <p class="acct__lead">We read your public profile once a day. Followers, following and posts appear after the first read, and your total growth from the second.</p>`;
+    } else if (s.totalGrowth === null) {
+      head.innerHTML = `<div class="acct__big">${big(fmt(s.followers))}<span class="display">followers</span></div>
+        <p class="acct__lead">That's where we start counting: your first snapshot, taken <strong>${dShort(v.trackingSince)}</strong>. Total growth shows from tomorrow's snapshot.</p>`;
+    } else {
+      head.innerHTML = `<div class="acct__big">${big(fmt(s.followers))}<span class="display">followers</span></div>
+        <p class="acct__lead"><strong class="up">${signed(s.totalGrowth)}</strong> since <strong>${dShort(v.trackingSince)}</strong>, when we started tracking your account.</p>`;
+    }
+    document.getElementById("small").innerHTML = `
+      <div><span class="fig">${fmt(s.following)}</span><span>following${s.following === null ? "" : ` · your limit is ${IG.TARGETING.maxFollowing}`}</span></div>
+      <div><span class="fig">${fmt(s.posts)}</span><span>posts</span></div>`;
+
+    document.getElementById("ctrl").hidden = !v.hasHistory;
+    if (v.hasHistory) chart.draw();
+    else {
+      chartHost.removeAttribute("role"); chartHost.removeAttribute("aria-label"); chartHost.tabIndex = -1;
+      chartHost.innerHTML = state === "first"
+        ? `<div class="chart__empty empty"><b>First snapshot · ${dShort(v.updatedAt)}</b><p>One point a day from here. The line appears tomorrow.</p></div>`
+        : `<div class="chart__empty empty"><b>Setting up</b><p>Outreach starts within 24 to 48 hours of setup. Your chart starts with the first snapshot.</p></div>`;
+    }
+  }
+  document.fonts.ready.then(render);
+  IG.protoBar("b", state, (s) => { state = s; render(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+/* World-neutral base for the three dashboard prototypes. Each page sets its
+   own tokens (colours, fonts, radii) in :root; nothing here carries a look. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+blockquote,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+::selection {
+  background: var(--selection);
+  color: var(--selection-text, inherit);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+@media (min-width: 640px) {
+  .wrap {
+    padding: 0 32px;
+  }
+}
+
+/* ---------- segmented controls ---------- */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--seg-radius, 999px);
+  background: var(--seg-bg);
+  border: var(--seg-border, 0);
+}
+.seg button {
+  min-height: 34px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--seg-radius, 999px);
+  background: none;
+  color: var(--seg-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.seg button:hover {
+  color: var(--seg-text-hover, var(--seg-text));
+  background: var(--seg-hover, transparent);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--seg-on-bg);
+  color: var(--seg-on-text);
+}
+
+/* ---------- chips ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.not-set {
+  font-style: italic;
+  opacity: 0.75;
+}
+.goal-list {
+  display: grid;
+  gap: 6px;
+}
+.goal-list li {
+  position: relative;
+  padding-left: 18px;
+}
+.goal-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.goal-list .is-priority {
+  font-weight: 600;
+}
+
+/* ---------- stars ---------- */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: -8px;
+}
+.stars button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--star, currentColor);
+}
+.stars button:disabled {
+  cursor: wait;
+}
+.stars svg {
+  width: 26px;
+  height: 26px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  transition: fill 160ms ease-out, transform 200ms ease-out;
+}
+.stars button[data-on="true"] svg {
+  fill: currentColor;
+}
+.stars button:active svg {
+  transform: scale(0.88);
+}
+.rating-note {
+  min-height: 1.5em;
+  font-size: 14px;
+}
+
+/* ---------- chart ---------- */
+.chart {
+  position: relative;
+  width: 100%;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart__tip {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: var(--tip-radius, 8px);
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translate(-50%, -112%);
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.chart__tip b {
+  display: block;
+  font-family: var(--font-figure);
+  font-weight: var(--figure-weight, 700);
+  font-size: 20px;
+  line-height: 1.1;
+}
+.chart[data-hover="true"] .chart__tip {
+  opacity: 1;
+}
+.chart__line {
+  fill: none;
+  stroke-width: var(--line-width, 3);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart__draw {
+  animation: draw 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.chart__fade {
+  animation: fadein 500ms ease-out both;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+}
+.chart__empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  height: 100%;
+  min-height: 200px;
+  padding: 24px;
+  text-align: center;
+  border: 2px dashed var(--empty-border, currentColor);
+  border-radius: var(--radius, 8px);
+}
+.chart__empty p {
+  max-width: 42ch;
+}
+
+/* ---------- prototype controls (not part of any design) ---------- */
+.proto {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #2a2c33;
+  color: #fff;
+  font: 500 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+  border: 1px solid #55585f;
+}
+.proto strong {
+  font-weight: 600;
+  opacity: 0.7;
+  margin-right: 2px;
+}
+.proto a,
+.proto button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid #55585f;
+  border-radius: 7px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.proto [aria-current="page"],
+.proto [aria-pressed="true"] {
+  background: #fff;
+  color: #14161c;
+  border-color: #fff;
+}
+.proto__sep {
+  width: 1px;
+  height: 20px;
+  background: #55585f;
+}
+.proto[data-collapsed="true"] > :not(.proto__toggle) {
+  display: none;
+}
+@media (max-width: 600px) {
+  .proto {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 4px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .proto[data-collapsed="true"] {
+    left: auto;
+  }
+  .proto strong,
+  .proto__sep {
+    display: none;
+  }
+  .proto a,
+  .proto button {
+    min-height: 28px;
+    padding: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

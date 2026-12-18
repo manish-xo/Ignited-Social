@@ -288,6 +288,31 @@ body {
   border: 1px solid var(--color-hairline);
 }
 
+/* Growth page card: white on the grey page, no outline. */
+@utility dash-card {
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 1px rgb(34 31 27 / 0.07), 0 1px 2px rgb(34 31 27 / 0.05), 0 6px 16px -6px rgb(34 31 27 / 0.14);
+}
+
+/* Follower chart: the line or bars are uncovered from left to right. */
+@keyframes chart-draw {
+  from {
+    clip-path: inset(-8px 100% 0 -8px);
+  }
+  to {
+    clip-path: inset(-8px -8px 0 -8px);
+  }
+}
+
+@utility animate-chart-draw {
+  animation: chart-draw 1s cubic-bezier(0.25, 1, 0.5, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Cards marked data-reveal start hidden; GSAP fades them in (Reveal.tsx). */
 .dash-reveal [data-reveal] {
   opacity: 0;

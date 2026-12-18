@@ -20,7 +20,19 @@ function getProxiedImageUrl(rawUrl?: string | null): string | null {
 
 // Instagram CDN links expire after a few days, so a picture saved at signup
 // can 404 later. Look the account up again for a fresh link.
-async function fetchFreshPicture(username: string): Promise<string | null> {
+// Two avatars of the same account on one page share a single lookup.
+const lookups = new Map<string, Promise<string | null>>();
+
+function fetchFreshPicture(username: string): Promise<string | null> {
+  const key = username.toLowerCase();
+  const pending = lookups.get(key);
+  if (pending) return pending;
+  const lookup = lookUpPicture(username).finally(() => lookups.delete(key));
+  lookups.set(key, lookup);
+  return lookup;
+}
+
+async function lookUpPicture(username: string): Promise<string | null> {
   try {
     const { data } = await axios.get("/api/instagram/search", {
       params: { type: "account", q: username },

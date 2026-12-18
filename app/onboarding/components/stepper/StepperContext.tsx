@@ -18,7 +18,7 @@ export type StepDirection = "forward" | "backward";
  *  first), or `true`/`void` to let it through. Can be async. */
 export type BeforeNextHook = () => boolean | Promise<boolean>;
 
-interface StepperContextValue {
+export interface StepperContextValue {
   currentStep: number; // 0-indexed
   totalSteps: number;
   direction: StepDirection;
@@ -44,7 +44,7 @@ interface StepperContextValue {
   isAdvancing: boolean;
 }
 
-const StepperContext = createContext<StepperContextValue | null>(null);
+export const StepperContext = createContext<StepperContextValue | null>(null);
 
 export function useStepper() {
   const ctx = useContext(StepperContext);
