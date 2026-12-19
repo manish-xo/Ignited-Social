@@ -115,8 +115,7 @@ export default function BillingPaperPreview() {
     });
 
   return (
-    // Same grid as the dashboard's <main>; the banner stands in for the header.
-    <div className="grid grid-cols-1 content-start gap-4 xl:has-data-aside:grid-cols-[minmax(0,1fr)_320px] xl:has-data-aside:grid-rows-[auto_1fr]">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-action/40 bg-action-tint-bg px-4 py-3 text-sm text-ink">
         <p>
           <span className="font-semibold text-action">Preview</span> · the real
@@ -130,11 +129,14 @@ export default function BillingPaperPreview() {
           Reset
         </button>
       </div>
-      <BillingView
-        data={data}
-        instagramUsername="demo_account"
-        onDemoCancel={cancel}
-      />
+      {/* Same grid as the dashboard's <main> (Billing has no profile header). */}
+      <div className="grid grid-cols-1 content-start gap-4 xl:has-data-aside:grid-cols-[minmax(0,1fr)_320px]">
+        <BillingView
+          data={data}
+          instagramUsername="demo_account"
+          onDemoCancel={cancel}
+        />
+      </div>
     </div>
   );
 }

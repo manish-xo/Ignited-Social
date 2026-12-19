@@ -24,8 +24,9 @@ export default async function DashboardLayout({
       <Backdrop />
       <div className="flex w-full flex-col gap-3 px-3 pb-4 pt-2 md:px-4 lg:flex-row lg:gap-4 lg:pt-4">
         <Sidebar shell={shell} />
-        {/* A page with a [data-aside] column gets it beside the header from xl up. */}
-        <main className="grid min-w-0 flex-1 grid-cols-1 content-start gap-4 xl:has-data-aside:grid-cols-[minmax(0,1fr)_320px] xl:has-data-aside:grid-rows-[auto_1fr]">
+        {/* A page with a [data-aside] column gets it as a right column from xl up,
+            beside the header when there is one (Growth). */}
+        <main className="grid min-w-0 flex-1 grid-cols-1 content-start gap-4 xl:has-data-aside:grid-cols-[minmax(0,1fr)_320px] xl:has-data-aside:has-data-topbar:grid-rows-[auto_1fr]">
           <DashboardHeader shell={shell} />
           {children}
         </main>

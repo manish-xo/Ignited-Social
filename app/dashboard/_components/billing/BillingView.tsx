@@ -29,11 +29,11 @@ export default function BillingView({
       asOf={data.asOf}
       demo={onDemoCancel}
     >
-      {/* From xl up, Billing details sits in the [data-aside] column beside
-          the header (as on Growth). Below that it comes right after the plan:
+      {/* From xl up, Billing details sits in the [data-aside] column on the
+          right (there is no profile header on Billing). Below that it comes right after the plan:
           the left column dissolves and `order` puts the card second. */}
       <div className="grid grid-cols-1 items-start gap-4 xl:contents">
-        <div className="contents xl:col-start-1 xl:row-start-2 xl:block xl:min-w-0 xl:space-y-4">
+        <div className="contents xl:col-start-1 xl:row-start-1 xl:block xl:min-w-0 xl:space-y-4">
           {data.plan && (
             <PlanHero
               plan={data.plan}
@@ -64,7 +64,7 @@ export default function BillingView({
 
         <div
           data-aside
-          className="order-1 grid min-w-0 content-start gap-3 xl:order-0 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+          className="order-1 grid min-w-0 content-start gap-3 xl:order-0 xl:col-start-2 xl:row-start-1"
         >
           <BillingDetailsCard
             billing={data.billing}

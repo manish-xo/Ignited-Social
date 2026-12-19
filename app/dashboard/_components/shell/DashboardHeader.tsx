@@ -24,26 +24,14 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function TodayGain({ gain }: { gain: number }) {
-  if (gain === 0) return <>No change</>;
-  return (
-    <span className="tabular-nums">
-      <b className={gain > 0 ? "font-bold text-success-ink" : "font-bold"}>
-        {gain > 0 ? "+" : "−"}
-        {Math.abs(gain).toLocaleString("en-US")}
-      </b>{" "}
-      {Math.abs(gain) === 1 ? "follower" : "followers"}
-    </span>
-  );
-}
-
 /** The customer's profile card at the top of every dashboard page. */
 export default function DashboardHeader({
   shell,
 }: {
   shell: DashboardShellData;
 }) {
-  const page = activeNav(usePathname());
+  const pathname = usePathname();
+  const page = activeNav(pathname);
   const username = shell.instagramUsername?.replace(/^@/, "") ?? "";
   const [opening, setOpening] = useState(false);
 
@@ -69,8 +57,14 @@ export default function DashboardHeader({
     });
   };
 
+  // Billing has its own plan panel at the top, so the profile header is Growth only.
+  if (pathname.startsWith("/dashboard/billing")) return null;
+
   return (
-    <header className="dash-card flex flex-wrap items-start gap-4 p-4 sm:gap-[18px] sm:px-[22px] sm:py-5 md:flex-nowrap md:items-center">
+    <header
+      data-topbar
+      className="dash-card flex flex-wrap items-start gap-4 p-4 sm:gap-[18px] sm:px-[22px] sm:py-5 md:flex-nowrap md:items-center"
+    >
       <InstagramAvatar
         src={shell.profilePicUrl}
         username={username || "?"}
@@ -88,7 +82,6 @@ export default function DashboardHeader({
 
         <div className="mt-3 overflow-hidden">
           <dl className="grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-x-4 gap-y-3.5 sm:-ml-[21px] sm:flex sm:flex-wrap sm:gap-x-0">
-            <Fact label="Account">Instagram</Fact>
             <Fact label="Campaign">
               <StatusChip
                 status={shell.subscriptionStatus}
@@ -105,11 +98,6 @@ export default function DashboardHeader({
             {shell.trackingSince && (
               <Fact label="Tracked since">
                 {formatDate(shell.trackingSince)}
-              </Fact>
-            )}
-            {shell.todayGain !== null && (
-              <Fact label="Today">
-                <TodayGain gain={shell.todayGain} />
               </Fact>
             )}
           </dl>
