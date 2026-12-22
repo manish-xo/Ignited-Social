@@ -78,17 +78,23 @@ export async function proxy(req: NextRequest) {
       );
     }
 
-    // Onboarding is a one-time wizard: finished → no way back in; not
-    // finished → it has to be done before the dashboard opens.
+    // Onboarding is a one-time wizard per Instagram account: the first
+    // account has to finish it before the dashboard opens, and an account
+    // added later (app_metadata.pending_onboarding) opens it again until done.
     // The session carries app_metadata from when it was issued, so right after
-    // onboarding it still says "not done". Refresh it once to be sure; the new
-    // cookie means later requests skip this.
-    let onboarded = claims.app_metadata?.onboarding_completed === true;
-    if (!onboarded) {
+    // onboarding or adding an account it's out of date. Refresh it once to be
+    // sure; the new cookie means later requests skip this.
+    let meta = claims.app_metadata as Record<string, unknown> | undefined;
+    const isOnboarded = () => meta?.onboarding_completed === true;
+    const hasPending = () =>
+      Array.isArray(meta?.pending_onboarding) &&
+      (meta.pending_onboarding as unknown[]).length > 0;
+    if (!isOnboarded() || (path === "/onboarding" && !hasPending())) {
       const { data: fresh } = await supabase.auth.refreshSession();
-      onboarded = fresh.user?.app_metadata?.onboarding_completed === true;
+      if (fresh.user) meta = fresh.user.app_metadata;
     }
-    if (path === "/onboarding" && onboarded) {
+    const onboarded = isOnboarded();
+    if (path === "/onboarding" && onboarded && !hasPending()) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
     if (path !== "/onboarding" && !onboarded) {

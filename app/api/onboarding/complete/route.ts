@@ -2,9 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/crypto/credentials";
+import {
+  ACTIVE_ACCOUNT_COOKIE,
+  accountContext,
+  activeAccountCookie,
+  pendingOnboarding,
+  primarySignupId,
+} from "@/lib/accounts";
+import { saveAnswers, saveCredentials } from "@/lib/onboarding/store";
 
-// Saves every onboarding answer for the logged-in customer, then marks
-// onboarding finished so proxy.ts stops letting them back into /onboarding.
+// Saves every onboarding answer for the Instagram account being onboarded
+// (the first one, or one added from the dashboard), then marks it finished
+// so proxy.ts stops letting them back into /onboarding.
 //
 // Called from step 13 (Launch call, shows a spinner while it saves) and again
 // when the wizard finishes — it's an upsert, so repeating it is harmless.
@@ -58,21 +67,28 @@ export const POST = async (req: NextRequest) => {
   const answers = { ...body };
   for (const key of SECRET_KEYS) delete answers[key];
 
-  const signupId = (user.user_metadata?.signup_id as string) ?? null;
+  const { accounts, active, onboarding } = await accountContext(
+    user,
+    req.cookies.get(ACTIVE_ACCOUNT_COOKIE)?.value,
+  );
+  // A repeat call (step 13 saves, then the wizard's end) finds nothing left
+  // to onboard: it's for the account the first call switched to.
+  const signupId = onboarding ?? active;
+  if (!signupId) {
+    console.error("onboarding/complete: no account for user", user.id);
+    return NextResponse.json(
+      { message: "We couldn't find your account. Please chat with us." },
+      { status: 409 },
+    );
+  }
+  const owner = {
+    userId: user.id,
+    signupId,
+    isPrimary: signupId === primarySignupId(user),
+  };
   const now = new Date().toISOString();
 
-  const { error: answersError } = await supabaseAdmin
-    .from("onboarding_responses")
-    .upsert(
-      {
-        user_id: user.id,
-        signup_id: signupId,
-        answers,
-        completed_at: now,
-        updated_at: now,
-      },
-      { onConflict: "user_id" },
-    );
+  const answersError = await saveAnswers(owner, answers, { completed: true });
 
   if (answersError) {
     console.error("onboarding_responses upsert error:", answersError);
@@ -83,22 +99,16 @@ export const POST = async (req: NextRequest) => {
   }
 
   if (password) {
-    const { error: credentialsError } = await supabaseAdmin
-      .from("instagram_credentials")
-      .upsert(
-        {
-          user_id: user.id,
-          instagram_username:
-            (user.user_metadata?.instagram_username as string) ?? null,
-          password_encrypted: encryptSecret(password),
-          uses_two_factor: body.useTwoFactor === true,
-          backup_codes_encrypted: backupCodes
-            ? encryptSecret(backupCodes)
-            : null,
-          updated_at: now,
-        },
-        { onConflict: "user_id" },
-      );
+    const credentialsError = await saveCredentials(owner, {
+      instagram_username:
+        accounts.find((a) => a.id === signupId)?.instagram_username ??
+        (user.user_metadata?.instagram_username as string) ??
+        null,
+      password_encrypted: encryptSecret(password),
+      uses_two_factor: body.useTwoFactor === true,
+      backup_codes_encrypted: backupCodes ? encryptSecret(backupCodes) : null,
+      updated_at: now,
+    });
 
     if (credentialsError) {
       console.error("instagram_credentials upsert error:", credentialsError);
@@ -114,7 +124,15 @@ export const POST = async (req: NextRequest) => {
     app_metadata: {
       ...user.app_metadata,
       onboarding_completed: true,
-      onboarding_completed_at: now,
+      // When the first account was onboarded; added accounts keep theirs
+      // in onboarding_responses.completed_at.
+      onboarding_completed_at:
+        user.app_metadata?.onboarding_completed === true
+          ? (user.app_metadata?.onboarding_completed_at ?? now)
+          : now,
+      pending_onboarding: pendingOnboarding(user).filter(
+        (id) => id !== signupId,
+      ),
     },
   });
 
@@ -135,5 +153,8 @@ export const POST = async (req: NextRequest) => {
     console.error("onboarding_progress delete error:", progressError);
   }
 
-  return NextResponse.json({ next: "/dashboard" });
+  // Open the dashboard on the account they've just set up.
+  const response = NextResponse.json({ next: "/dashboard" });
+  response.cookies.set(activeAccountCookie(signupId));
+  return response;
 };

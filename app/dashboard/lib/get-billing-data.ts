@@ -6,11 +6,13 @@ import {
   rememberSubscription,
 } from "@/lib/paypal/subscription-cache";
 import { getPlan } from "@/lib/plans";
+import { slugForPlanId } from "@/lib/paypal/plans";
 import { UPSELL_OFFERS } from "@/lib/upsells";
 import { ADDON_OFFERS } from "@/app/Addons/lib/addons";
 import { getDashboardUser } from "./session";
 import type {
   BillingPageData,
+  Invoice,
   OfferCard,
   Payment,
   SubscriptionLine,
@@ -26,6 +28,7 @@ const PAYPAL_MANAGE_URL =
 // The parts of PayPal's subscription and transaction responses we use.
 interface PayPalSubscription {
   status?: string;
+  plan_id?: string;
   start_time?: string;
   subscriber?: {
     email_address?: string;
@@ -79,7 +82,12 @@ interface Row {
 }
 
 export async function getBillingData(): Promise<BillingPageData> {
-  const { signupId, subscription, planSlug, email } = await getDashboardUser();
+  const {
+    signupId,
+    subscription,
+    planSlug: storedSlug,
+    email,
+  } = await getDashboardUser();
 
   const [{ data: upsells }, { data: addons }] = await Promise.all([
     signupId
@@ -100,7 +108,9 @@ export async function getBillingData(): Promise<BillingPageData> {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const plan = planSlug ? getPlan(planSlug) : null;
+  // Replaced below by what PayPal says the subscription is on, if it differs
+  // (e.g. after a plan change the customer approved on PayPal).
+  let plan = storedSlug ? getPlan(storedSlug) : null;
 
   const rows: Row[] = [];
   if (subscription?.paypal_subscription_id) {
@@ -180,6 +190,28 @@ export async function getBillingData(): Promise<BillingPageData> {
     }),
   );
 
+  // PayPal is the source of truth for the plan: a plan change shows up here
+  // once the customer has approved it. Keep our records in step with it.
+  const mainLive = live.find((l) => l.row.kind === "plan");
+  const paypalSlug = slugForPlanId(mainLive?.sub?.plan_id);
+  if (paypalSlug && mainLive && paypalSlug !== storedSlug) {
+    plan = getPlan(paypalSlug);
+    mainLive.row.name = `${plan.name} plan`;
+    mainLive.row.monthlyPrice = plan.price;
+    void Promise.all([
+      supabaseAdmin
+        .from("paypal_subscriptions")
+        .update({ plan: paypalSlug })
+        .eq("paypal_subscription_id", mainLive.row.id),
+      signupId
+        ? supabaseAdmin
+            .from("Signup")
+            .update({ plan: paypalSlug })
+            .eq("id", signupId)
+        : null,
+    ]).catch((err) => console.error("Syncing plan from PayPal failed:", err));
+  }
+
   const subscriptions: SubscriptionLine[] = live.map(({ row, sub }) => {
     const status = sub?.status ?? row.dbStatus ?? "UNKNOWN";
     const lastPaid = sub?.billing_info?.last_payment?.time ?? null;
@@ -220,8 +252,22 @@ export async function getBillingData(): Promise<BillingPageData> {
     .filter((d): d is string => !!d)
     .sort();
 
-  // Billing details: what PayPal has for the main subscription, else what we
-  // stored at checkout.
+  // Receipts: paid payments, numbered from this account's first one.
+  const invoices: Invoice[] = payments
+    .filter((p) => p.status === "paid")
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+    .map((p, i) => ({
+      id: p.id,
+      number: `INV-${String(i + 1).padStart(4, "0")}`,
+      description: p.description,
+      date: p.date,
+      amount: p.amount,
+      currency: p.currency,
+    }))
+    .reverse();
+
+  // Billing details: what the customer gave us (at checkout, or edited on
+  // this page), else what PayPal has for the main subscription.
   const mainSub = live.find((l) => l.row.kind === "plan")?.sub;
   const name = [
     mainSub?.subscriber?.name?.given_name,
@@ -254,27 +300,32 @@ export async function getBillingData(): Promise<BillingPageData> {
   return {
     plan: plan
       ? {
+          slug: plan.slug,
           name: plan.name,
           price: plan.price,
           features: plan.features.map((f) => f.text),
         }
       : null,
+    canChangePlan:
+      !!mainLive &&
+      (mainLive.sub?.status ?? mainLive.row.dbStatus) === "ACTIVE",
     subscriptions,
     monthlyTotal: active.reduce((sum, s) => sum + s.monthlyPrice, 0),
     nextBillingDate: nextDates[0] ?? null,
     billing: {
-      name: name || subscription?.full_name || null,
+      name: subscription?.full_name || name || null,
       email: mainSub?.subscriber?.email_address ?? subscription?.email ?? email,
       country:
-        mainSub?.subscriber?.shipping_address?.address?.country_code ??
-        subscription?.country ??
+        subscription?.country ||
+        mainSub?.subscriber?.shipping_address?.address?.country_code ||
         null,
       postalCode:
-        mainSub?.subscriber?.shipping_address?.address?.postal_code ??
-        subscription?.postal_code ??
+        subscription?.postal_code ||
+        mainSub?.subscriber?.shipping_address?.address?.postal_code ||
         null,
     },
     payments,
+    invoices,
     paypalReachable,
     paypalManageUrl: PAYPAL_MANAGE_URL,
     offers,

@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Loader2, MessageCircle } from "lucide-react";
+import { ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { openChat, preloadChat } from "@/components/chat/openChat";
 import InstagramAvatar from "@/components/custom/InstagramAvatar";
 import { formatDate } from "../../lib/format";
 import type { DashboardShellData } from "../../lib/types";
 import { StatusChip } from "../ui";
 import { activeNav } from "./nav";
+import AccountMenu from "./AccountMenu";
 
 /** One labelled fact. The divider on the first of each row is clipped away. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -75,8 +76,26 @@ export default function DashboardHeader({
 
       {/* Below md this takes the rest of the row, so the chat button drops under. */}
       <div className="min-w-0 grow basis-[calc(100%-72px)] sm:basis-[calc(100%-90px)] md:basis-0">
-        <h1 className="text-2xl font-bold leading-[1.1] tracking-[-0.035em] text-ink [overflow-wrap:anywhere] sm:text-[28px]">
-          {username ? `@${username}` : page.title}
+        <h1 className="text-2xl font-bold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[28px]">
+          {/* The handle opens the account switcher (and "Add Instagram account"). */}
+          <AccountMenu
+            shell={shell}
+            label={
+              username
+                ? `@${username}. Switch or add an Instagram account`
+                : "Switch or add an Instagram account"
+            }
+            className="group -mx-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-subtle-bg"
+          >
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {username ? `@${username}` : page.title}
+            </span>
+            <ChevronDown
+              size={20}
+              aria-hidden
+              className="mt-0.5 shrink-0 text-secondary transition-transform duration-200 group-data-[state=open]:rotate-180"
+            />
+          </AccountMenu>
           {username && <span className="sr-only">, {page.title}</span>}
         </h1>
 

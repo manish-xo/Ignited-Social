@@ -24,6 +24,7 @@ import LaunchCallStep from "./steps/LaunchCallStep";
 import RedirectStep from "./steps/RedirectStep";
 import Logo from "@/components/Logo/Logo";
 import { showErrorToast } from "@/components/custom/Toaster/ErrorToast";
+import { createClient } from "@/lib/supabaseClient";
 
 // ── Add your steps here, in order. ──────────────────────────────────────
 // Each entry needs a unique `id` (used as the React key) and a
@@ -159,6 +160,11 @@ export default function OnboardingPage() {
     // /onboarding closed and opens the dashboard.
     try {
       const { data } = await axios.post("/api/onboarding/complete", formData);
+      // The login session still says this account needs setting up: renew it
+      // so the dashboard sees it's done (best effort; it renews on its own).
+      await createClient()
+        .auth.refreshSession()
+        .catch(() => {});
       // replace: Back from the dashboard shouldn't reopen the finished wizard.
       router.replace(data.next ?? "/dashboard");
     } catch (err) {

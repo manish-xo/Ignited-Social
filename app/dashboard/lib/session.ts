@@ -6,10 +6,18 @@ import { createServerClient } from "@supabase/ssr";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
 import { getSnapshotSummary } from "@/lib/instagram/growth";
+import {
+  ACTIVE_ACCOUNT_COOKIE,
+  listAccounts,
+  pendingOnboarding,
+  pickActiveAccount,
+  primarySignupId,
+} from "@/lib/accounts";
 import type { DashboardShellData } from "./types";
 
 /**
- * The signed-in customer plus their signup row. Wrapped in React `cache` so
+ * The signed-in customer plus the Instagram account they're looking at (its
+ * signup row and plan), and the list of all their accounts. Wrapped in React `cache` so
  * the layout and the page share one lookup per request.
  */
 export const getDashboardUser = cache(async () => {
@@ -34,47 +42,52 @@ export const getDashboardUser = cache(async () => {
     app_metadata: (claims.app_metadata ?? {}) as Record<string, unknown>,
   };
 
-  const signupId = (user.user_metadata?.signup_id as string) ?? null;
-
   // The tables have RLS on with no public policies, so read them with the
-  // service role — scoped to this user's own signup.
-  const [{ data: signup }, { data: subscription }] = await Promise.all([
-    signupId
-      ? supabaseAdmin
-          .from("Signup")
-          .select("instagram_username, instagram_profile_pic, plan, email")
-          .eq("id", signupId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    signupId
-      ? supabaseAdmin
-          .from("paypal_subscriptions")
-          .select(
-            "paypal_subscription_id, plan, status, email, full_name, country, postal_code, created_at",
-          )
-          .eq("signup_id", signupId)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
+  // service role, scoped to this user's own accounts.
+  const accounts = await listAccounts(user);
+  const signupId = pickActiveAccount(
+    user,
+    accounts,
+    cookieStore.get(ACTIVE_ACCOUNT_COOKIE)?.value,
+  );
+  const isPrimary = signupId === primarySignupId(user);
+  const signup = accounts.find((a) => a.id === signupId) ?? null;
+
+  const { data: subscription } = signupId
+    ? await supabaseAdmin
+        .from("paypal_subscriptions")
+        .select(
+          "paypal_subscription_id, plan, status, email, full_name, country, postal_code, created_at",
+        )
+        .eq("signup_id", signupId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
 
   const planSlug: string | null =
     subscription?.plan ??
     signup?.plan ??
-    (user.user_metadata?.plan as string) ??
+    (isPrimary ? (user.user_metadata?.plan as string) : null) ??
     null;
 
   return {
     user,
     signupId,
+    /** The login's first account (the one from signup). */
+    isPrimary,
+    accounts,
+    /** Accounts paid for whose onboarding isn't finished yet. */
+    pendingOnboarding: pendingOnboarding(user),
     instagramUsername:
-      (signup?.instagram_username as string | undefined) ??
-      (user.user_metadata?.instagram_username as string | undefined) ??
+      signup?.instagram_username ??
+      (isPrimary
+        ? (user.user_metadata?.instagram_username as string | undefined)
+        : undefined) ??
       null,
-    profilePicUrl: (signup?.instagram_profile_pic as string | null) || null,
+    profilePicUrl: signup?.instagram_profile_pic || null,
     planSlug,
-    email: (signup?.email as string | undefined) ?? user.email ?? null,
+    email: signup?.email ?? user.email ?? null,
     subscription: subscription as {
       paypal_subscription_id: string;
       plan: string | null;
@@ -94,6 +107,14 @@ export async function getShellData(): Promise<DashboardShellData> {
     ? await getSnapshotSummary(u.user.id, u.instagramUsername)
     : { trackingSince: null, todayGain: null };
   return {
+    accounts: u.accounts.map((a) => ({
+      id: a.id,
+      username: a.instagram_username?.replace(/^@/, "") ?? "",
+      profilePicUrl: a.instagram_profile_pic || null,
+      planName: a.plan ? getPlan(a.plan).name : null,
+      needsSetup: u.pendingOnboarding.includes(a.id),
+    })),
+    activeAccountId: u.signupId,
     instagramUsername: u.instagramUsername,
     profilePicUrl: u.profilePicUrl,
     planName: u.planSlug ? getPlan(u.planSlug).name : null,

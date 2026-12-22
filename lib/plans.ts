@@ -72,6 +72,39 @@ export const BothPlan: Record<string, BothPlans> = {
   },
 };
 
+/**
+ * Grow and Scale side by side (dashboard Billing). Written from the plan
+ * features above: keep the two in step. true = included, null = not included.
+ */
+export const PLAN_COMPARISON: {
+  label: string;
+  grow: string | null;
+  scale: string | true;
+}[] = [
+  {
+    label: "Growth pace",
+    grow: "Consistent, organic",
+    scale: "Accelerated, higher volume",
+  },
+  {
+    label: "Estimated new followers",
+    grow: "150–500+ / month",
+    scale: "250–800 / month",
+  },
+  { label: "Brand Manager", grow: "Dedicated", scale: "Dedicated Senior" },
+  { label: "Audience targeting", grow: "Core", scale: "Advanced" },
+  {
+    label: "Content plan and reviews",
+    grow: "Tailored content plan",
+    scale: "Tailored plan, weekly reviews",
+  },
+  {
+    label: "Offer, landing page and path to purchase review",
+    grow: null,
+    scale: true,
+  },
+];
+
 /** Whole-number percentage saved against the original price (0 if none). */
 export function savingsPercent(plan: BothPlans): number {
   if (!plan.originalPrice || plan.originalPrice <= plan.price) return 0;

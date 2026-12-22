@@ -4,6 +4,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { paypalFetch } from "@/lib/paypal/client";
 import { forgetSubscription } from "@/lib/paypal/subscription-cache";
+import { ACTIVE_ACCOUNT_COOKIE, accountContext } from "@/lib/accounts";
 
 /**
  * Cancel one or more of the signed-in customer's subscriptions from the
@@ -45,7 +46,11 @@ export const POST = async (req: NextRequest) => {
       { status: 401 },
     );
   }
-  const signupId = (user.user_metadata?.signup_id as string) ?? null;
+  // The Instagram account the Billing page is showing (one of theirs).
+  const { active: signupId } = await accountContext(
+    user,
+    req.cookies.get(ACTIVE_ACCOUNT_COOKIE)?.value,
+  );
   if (!signupId) {
     return NextResponse.json(
       { message: "We couldn't find subscriptions on this account." },

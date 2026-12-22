@@ -29,6 +29,7 @@ const line = (
 
 const START: BillingPageData = {
   plan: {
+    slug: "scale",
     name: "Scale",
     price: 147,
     features: [
@@ -38,6 +39,7 @@ const START: BillingPageData = {
       "Advanced audience targeting",
     ],
   },
+  canChangePlan: true,
   subscriptions: [
     line("I-DEMO-PLAN", "Scale plan", "plan", 147),
     line("I-DEMO-CONTENT", "Content Creation+", "upsell", 289),
@@ -72,6 +74,32 @@ const START: BillingPageData = {
       id: "T-1",
       description: "Targeted Comments",
       status: "paid",
+      date: PERIOD_START,
+      amount: 14,
+      currency: "USD",
+    },
+  ],
+  invoices: [
+    {
+      id: "T-3",
+      number: "INV-0003",
+      description: "Scale plan",
+      date: PERIOD_START,
+      amount: 147,
+      currency: "USD",
+    },
+    {
+      id: "T-2",
+      number: "INV-0002",
+      description: "Content Creation+",
+      date: PERIOD_START,
+      amount: 289,
+      currency: "USD",
+    },
+    {
+      id: "T-1",
+      number: "INV-0001",
+      description: "Targeted Comments",
       date: PERIOD_START,
       amount: 14,
       currency: "USD",
