@@ -70,7 +70,8 @@ export default function RootLayout({
           {/* <ProHeader /> */}
           <LenisProvider>
             {children}
-            <Toaster />
+            {/* Sonner sets its own font: use the page's (SF Pro) instead. */}
+            <Toaster style={{ fontFamily: "inherit" }} />
             {/* Tidio chat bubble; picks its own pages */}
             <SiteChat />
           </LenisProvider>

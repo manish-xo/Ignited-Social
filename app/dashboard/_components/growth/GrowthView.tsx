@@ -1,5 +1,5 @@
+import type { ReactNode } from "react";
 import type { GrowthPageData } from "../../lib/types";
-import StatTiles from "./StatTiles";
 import GrowthChart from "./GrowthChart";
 import ManagerCard from "./ManagerCard";
 import TargetingCard from "./TargetingCard";
@@ -8,18 +8,17 @@ import TargetingCard from "./TargetingCard";
 export default function GrowthView({
   data,
   username,
+  header,
 }: {
   data: GrowthPageData;
   username: string | null;
+  /** The profile header */
+  header: ReactNode;
 }) {
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:contents">
+      {header}
       <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-2">
-        <StatTiles
-          stats={data.growthStats}
-          trackingSince={data.trackingSince}
-          todayGain={data.todayGain}
-        />
         <GrowthChart
           daily={data.daily}
           today={data.today}
@@ -32,14 +31,13 @@ export default function GrowthView({
       >
         <ManagerCard
           manager={data.growthManager}
-          rating={data.managerRating}
+          comment={data.managerComment}
           username={username}
         />
         <TargetingCard
           targeting={data.targeting}
           answers={data.editableAnswers}
           manager={data.growthManager.name}
-          username={username}
         />
       </div>
     </div>

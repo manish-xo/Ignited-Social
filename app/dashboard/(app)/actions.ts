@@ -6,21 +6,28 @@ import { readAnswers, saveAnswers } from "@/lib/onboarding/store";
 import { answersPatchSchema } from "../lib/editable-answers";
 import { getDashboardUser } from "../lib/session";
 
-export async function rateManager(rating: number) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return { ok: false as const };
-  }
+/** Saves the customer's written feedback about their Brand Manager. */
+export async function sendManagerFeedback(comment: string) {
+  const text = comment.trim().slice(0, 1000);
+  if (!text)
+    return { ok: false as const, message: "Write your feedback first." };
   const { user } = await getDashboardUser();
 
   const { error } = await supabaseAdmin.from("manager_ratings").upsert({
     user_id: user.id,
-    rating,
+    comment: text,
     updated_at: new Date().toISOString(),
   });
-
   if (error) {
-    console.error(`Saving manager rating failed: ${error.code} ${error.message}`);
-    return { ok: false as const };
+    // PGRST204 / 42703 / 23502: the comment migration hasn't run yet.
+    console.error(
+      `Saving manager feedback failed: ${error.code} ${error.message}`,
+    );
+    return {
+      ok: false as const,
+      message:
+        "Your feedback wasn't saved. Please try again, or email it to us.",
+    };
   }
   return { ok: true as const };
 }

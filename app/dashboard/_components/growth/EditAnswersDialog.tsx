@@ -9,7 +9,7 @@ import {
   type ComponentType,
   type RefObject,
 } from "react";
-import { Loader2, X } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { showSuccessToast } from "@/components/custom/Toaster/SuccessToast";
 import { cn } from "@/lib/utils";
@@ -309,6 +309,19 @@ export default function EditAnswersDialog({
     onClose();
   };
 
+  // "Next" walks through the sections; the last one saves.
+  const at = visible.findIndex((s) => s.id === sectionId);
+  const next = at >= 0 ? visible[at + 1] : undefined;
+  const goNext = async () => {
+    if (!next) return save();
+    await goTo(next.id);
+    requestAnimationFrame(() =>
+      document
+        .querySelector('nav[aria-label="Your answers"] [aria-current="step"]')
+        ?.scrollIntoView({ block: "nearest", inline: "center" }),
+    );
+  };
+
   const requestClose = () => {
     if (saving) return;
     if (dirty) setConfirmClose(true);
@@ -345,6 +358,13 @@ export default function EditAnswersDialog({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/45 motion-safe:animate-in motion-safe:fade-in" />
         <Dialog.Content
           data-lenis-prevent
+          // Start on the section list, not on Save in the corner.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement)
+              .querySelector<HTMLElement>('nav [aria-current="step"]')
+              ?.focus({ preventScroll: true });
+          }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             returnFocusTo.current?.focus();
@@ -360,13 +380,20 @@ export default function EditAnswersDialog({
                 {manager} works from these. Change any you like, then save.
               </Dialog.Description>
             </div>
+            {/* Save from any section, without stepping through the rest. */}
             <button
               type="button"
-              aria-label="Close"
-              onClick={requestClose}
-              className="-mr-1.5 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-secondary outline-none transition-colors duration-150 hover:bg-subtle-bg hover:text-ink focus-visible:ring-2 focus-visible:ring-action"
+              onClick={save}
+              disabled={saving || confirmClose}
+              className={cn(
+                button,
+                "shrink-0 bg-action-tint-bg text-action-active hover:bg-action-tint",
+              )}
             >
-              <X size={18} aria-hidden />
+              {saving && (
+                <Loader2 size={16} className="animate-spin" aria-hidden />
+              )}
+              {saving ? "Saving…" : "Save"}
             </button>
           </header>
 
@@ -469,17 +496,21 @@ export default function EditAnswersDialog({
                 </button>
                 <button
                   type="button"
-                  onClick={save}
+                  onClick={() => void goNext()}
                   disabled={saving}
                   className={cn(
                     button,
                     "bg-action text-white hover:bg-action-hover",
                   )}
                 >
-                  {saving && (
-                    <Loader2 size={16} className="animate-spin" aria-hidden />
+                  {next ? (
+                    <>
+                      Next
+                      <ArrowRight size={16} aria-hidden />
+                    </>
+                  ) : (
+                    "Save changes"
                   )}
-                  {saving ? "Saving…" : "Save changes"}
                 </button>
               </div>
             )}

@@ -74,7 +74,8 @@ export interface GrowthPageData {
   /** Today's date as midnight UTC, so server and browser agree on it */
   today: number;
   growthManager: GrowthManager;
-  managerRating: number | null;
+  /** The customer's last feedback about their Brand Manager, if any */
+  managerComment: string | null;
   targeting: TargetingStrategy;
   /** The saved onboarding answers the customer can edit */
   editableAnswers: Record<string, unknown>;

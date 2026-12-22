@@ -80,7 +80,10 @@ export default function AccountMenu({
       const result = await switchAccount(id);
       if (!result.ok) {
         setSwitchingTo(null);
-        showErrorToast({ title: "Couldn't switch account", description: result.message });
+        showErrorToast({
+          title: "Couldn't switch account",
+          description: result.message,
+        });
         return;
       }
       if (needsSetup) {

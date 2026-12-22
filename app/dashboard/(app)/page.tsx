@@ -1,20 +1,32 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getDashboardUser } from "../lib/session";
+import { getDashboardUser, getShellData } from "../lib/session";
+import DashboardHeader from "../_components/shell/DashboardHeader";
 import { getGrowthData } from "../lib/get-growth-data";
 import GrowthView from "../_components/growth/GrowthView";
 
 export default async function GrowthPage() {
-  const user = await getDashboardUser();
+  const [user, shell] = await Promise.all([getDashboardUser(), getShellData()]);
 
   // An account added from the dashboard whose onboarding isn't done yet:
   // there's no targeting or growth to show until it is.
   if (user.signupId && user.pendingOnboarding.includes(user.signupId)) {
-    return <FinishSetup username={user.instagramUsername} />;
+    return (
+      <>
+        <DashboardHeader shell={shell} />
+        <FinishSetup username={user.instagramUsername} />
+      </>
+    );
   }
 
   const data = await getGrowthData();
-  return <GrowthView data={data} username={user.instagramUsername} />;
+  return (
+    <GrowthView
+      data={data}
+      username={user.instagramUsername}
+      header={<DashboardHeader shell={shell} />}
+    />
+  );
 }
 
 function FinishSetup({ username }: { username: string | null }) {

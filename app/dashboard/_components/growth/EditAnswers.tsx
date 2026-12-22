@@ -60,13 +60,15 @@ export default function EditAnswers({
     if (Dialog) return setOpen(true);
     if (waiting) return;
     setWaiting(true);
-    loadDialog().then(
-      (component) => {
-        setDialog(() => component);
-        setOpen(true);
-      },
-      (error) => console.error("Loading the Edit dialog failed:", error),
-    ).finally(() => setWaiting(false));
+    loadDialog()
+      .then(
+        (component) => {
+          setDialog(() => component);
+          setOpen(true);
+        },
+        (error) => console.error("Loading the Edit dialog failed:", error),
+      )
+      .finally(() => setWaiting(false));
   };
 
   return (

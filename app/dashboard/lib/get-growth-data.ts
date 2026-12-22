@@ -51,26 +51,25 @@ export async function getGrowthData(): Promise<GrowthPageData> {
   const { user, signupId, isPrimary, instagramUsername } =
     await getDashboardUser();
 
-  const [onboarding, { data: rating }, growth, summary] =
-    await Promise.all([
-      signupId
-        ? readAnswers({ userId: user.id, signupId, isPrimary }).catch((err) => {
-            console.error("Reading onboarding answers failed:", err);
-            return null;
-          })
-        : Promise.resolve(null),
-      supabaseAdmin
-        .from("manager_ratings")
-        .select("rating")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      instagramUsername
-        ? getInstagramGrowth(user.id, instagramUsername)
-        : Promise.resolve(null),
-      instagramUsername
-        ? getSnapshotSummary(user.id, instagramUsername)
-        : Promise.resolve(null),
-    ]);
+  const [onboarding, { data: feedback }, growth, summary] = await Promise.all([
+    signupId
+      ? readAnswers({ userId: user.id, signupId, isPrimary }).catch((err) => {
+          console.error("Reading onboarding answers failed:", err);
+          return null;
+        })
+      : Promise.resolve(null),
+    supabaseAdmin
+      .from("manager_ratings")
+      .select("comment")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    instagramUsername
+      ? getInstagramGrowth(user.id, instagramUsername)
+      : Promise.resolve(null),
+    instagramUsername
+      ? getSnapshotSummary(user.id, instagramUsername)
+      : Promise.resolve(null),
+  ]);
 
   const answers = onboarding?.answers ?? {};
 
@@ -96,7 +95,7 @@ export async function getGrowthData(): Promise<GrowthPageData> {
           : undefined) ??
         null,
     },
-    managerRating: (rating?.rating as number | undefined) ?? null,
+    managerComment: (feedback?.comment as string | null | undefined) ?? null,
     targeting: targetingFrom(answers),
     editableAnswers: pickEditable(answers),
   };
