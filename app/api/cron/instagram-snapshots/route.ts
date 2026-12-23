@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
+import { signupIdOf } from "@/lib/auth/session";
+import { signupsWithPlan } from "@/lib/accounts";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { captureSnapshot } from "@/lib/instagram/growth";
 import { normalizeUsername } from "@/service/utils";
@@ -40,7 +42,7 @@ export async function GET(req: NextRequest) {
   // Same username source as the dashboard: the Signup row, then metadata.
   // Each login's first account...
   const signupIds = users
-    .map((u) => u.user_metadata?.signup_id as string | undefined)
+    .map(signupIdOf)
     .filter((id): id is string => !!id);
   const { data: signups, error: signupError } = signupIds.length
     ? await supabaseAdmin
@@ -59,11 +61,13 @@ export async function GET(req: NextRequest) {
   // ...and the ones added from the dashboard (none before the migration).
   const { data: added, error: addedError } = await supabaseAdmin
     .from("Signup")
-    .select("user_id, instagram_username")
+    .select("id, user_id, instagram_username")
     .not("user_id", "is", null);
   if (addedError) {
     console.error("Cron: reading added accounts failed:", addedError.message);
   }
+  // Not the ones whose checkout was never finished.
+  const paid = await signupsWithPlan((added ?? []).map((s) => s.id as string));
 
   const { data: recent } = await supabaseAdmin
     .from("instagram_snapshots")
@@ -83,11 +87,11 @@ export async function GET(req: NextRequest) {
     ...users.map((u) => ({
       userId: u.id,
       username:
-        usernameBySignup.get(String(u.user_metadata?.signup_id)) ??
+        usernameBySignup.get(String(signupIdOf(u))) ??
         (u.user_metadata?.instagram_username as string | undefined),
     })),
     ...(added ?? [])
-      .filter((s) => userIds.has(s.user_id as string))
+      .filter((s) => paid.has(s.id as string) && userIds.has(s.user_id as string))
       .map((s) => ({
         userId: s.user_id as string,
         username: (s.instagram_username as string | null) ?? undefined,

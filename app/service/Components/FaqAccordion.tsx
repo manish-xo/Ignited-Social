@@ -65,7 +65,7 @@ const FAQS = [
       "If the audience doesn’t fit, we adjust the targeting. If growth is slow, we review the outreach, your profile and your content, then work through the improvements with you.",
       "You’ll know what we’re changing, why, and whether it’s helping.",
       "If you don’t feel understood or supported by your Brand Manager, you can request a different one.",
-      "You can also cancel anytime. Your most recent payment is refunded automatically, whether it’s your first paid month or a later one.",
+      "You can also cancel anytime and ask for your most recent payment back, whether it’s your first paid month or a later one. Our team reviews every request.",
     ],
   },
   {

@@ -7,6 +7,8 @@ import { Lock } from "lucide-react";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useAppDispatch, useAppSelector } from "@/libs/store";
 import { setUpsell } from "@/libs/dataslice";
+import ConfirmAgain from "@/components/payment/ConfirmAgain";
+import { useSubscriptionCheckout } from "@/hook/useSubscriptionCheckout";
 
 interface OfferView {
   slug: "content-creation" | "content-creation-plus";
@@ -15,7 +17,6 @@ interface OfferView {
   monthlyPrice: number;
   discountPct: number;
   features: string[];
-  paypalPlanId: string;
 }
 
 interface UpsellSelectorProps {
@@ -45,8 +46,6 @@ export default function UpsellSelector({
 
   // Nothing preselected — the client picks one, and can click it again to unselect.
   const [selected, setSelected] = useState<OfferView["slug"] | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const selectedOffer = offers.find((o) => o.slug === selected);
 
@@ -55,13 +54,33 @@ export default function UpsellSelector({
   const selectedRef = useRef(selectedOffer);
   selectedRef.current = selectedOffer;
 
+  // Saved in the database by the API; keep a copy in Redux too.
+  const checkout = useSubscriptionCheckout((subscriptionId) => {
+    const offer = selectedRef.current;
+    if (!offer) return;
+    dispatch(
+      setUpsell({
+        upsellId: subscriptionId,
+        parentSubscriptionId: customerId,
+        offer: offer.slug,
+        offerName: offer.name,
+        firstMonthAmount: firstMonthPrice(offer),
+        monthlyAmount: offer.monthlyPrice,
+        username,
+        email: email ?? "",
+        paymentMethod: "paypal",
+        status: "active",
+      }),
+    );
+  });
+  const { submitting, setSubmitting, error, setError } = checkout;
+
   // With or without Content Creation, the next step is the add-ons page.
-  const addonsUrl = (upsell?: string) =>
+  const addonsUrl = () =>
     `/Addons/payment/addons?${new URLSearchParams({
       plan,
       customer: customerId,
       username,
-      ...(upsell ? { upsell } : {}),
     }).toString()}`;
 
   // Skipping still goes through the server, which moves the funnel pass on
@@ -176,87 +195,39 @@ export default function UpsellSelector({
         <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
           Secure checkout via PayPal
         </p>
-        <div
-          className={
-            !selectedOffer || submitting ? "pointer-events-none opacity-40" : ""
-          }
-        >
-          <PayPalScriptProvider
-            options={{
-              clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
-              vault: true,
-              intent: "subscription",
-            }}
+        {checkout.retry ? (
+          <ConfirmAgain onRetry={checkout.retry} disabled={submitting} />
+        ) : (
+          <div
+            className={
+              !selectedOffer || submitting ? "pointer-events-none opacity-40" : ""
+            }
           >
-            <PayPalButtons
-              style={{ layout: "vertical", shape: "pill", label: "subscribe" }}
-              createSubscription={(_data, actions) => {
-                const offer = selectedRef.current;
-                if (!offer) {
-                  return Promise.reject(new Error("No add-on selected"));
-                }
-                return actions.subscription.create({
-                  plan_id: offer.paypalPlanId,
-                });
+            <PayPalScriptProvider
+              options={{
+                clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
+                vault: true,
+                intent: "subscription",
               }}
-              onApprove={async (data) => {
-                const offer = selectedRef.current;
-                if (!offer) return;
-                setSubmitting(true);
-                setError(null);
-                try {
-                  const { data: res } = await axios.post(
-                    "/api/upsell/create-subscription",
-                    {
-                      subscriptionID: data.subscriptionID,
-                      offerSlug: offer.slug,
-                      parentSubscriptionId: customerId || undefined,
-                      email: email || undefined,
-                      instagramUsername: username,
-                    },
-                  );
-
-                  // Saved to Supabase by the API — keep a copy in Redux too.
-                  dispatch(
-                    setUpsell({
-                      upsellId: res.upsellId,
-                      parentSubscriptionId: customerId,
-                      offer: offer.slug,
-                      offerName: offer.name,
-                      firstMonthAmount: firstMonthPrice(offer),
-                      monthlyAmount: offer.monthlyPrice,
-                      username,
-                      email: email ?? "",
-                      paymentMethod: "paypal",
-                      status: "active",
-                    }),
-                  );
-
-                  router.replace(addonsUrl(offer.slug));
-                } catch (err: any) {
-                  console.error(
-                    "upsell create-subscription failed:",
-                    err.response?.data ?? err,
-                  );
-                  setError(
-                    err.response?.data?.message ??
-                      "Something went wrong confirming your add-on.",
-                  );
-                  setSubmitting(false);
-                }
-              }}
-              onError={(err) => {
-                console.error("PayPal SDK error (upsell):", err, {
-                  offer: selectedRef.current?.slug,
-                });
-                setError("PayPal couldn't complete that. Please try again.");
-              }}
-              onCancel={(data) => {
-                console.warn("PayPal upsell checkout cancelled:", data);
-              }}
-            />
-          </PayPalScriptProvider>
-        </div>
+            >
+              <PayPalButtons
+                style={{ layout: "vertical", shape: "pill", label: "subscribe" }}
+                createSubscription={() => {
+                  const offer = selectedRef.current;
+                  return offer
+                    ? checkout.start({ kind: "upsell", items: [offer.slug] })
+                    : Promise.reject(new Error("No add-on selected"));
+                }}
+                onApprove={async (data) => {
+                  if (data.subscriptionID) {
+                    await checkout.approve(data.subscriptionID);
+                  }
+                }}
+                onError={checkout.fail}
+              />
+            </PayPalScriptProvider>
+          </div>
+        )}
       </div>
 
       <button

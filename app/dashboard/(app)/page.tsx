@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getDashboardUser, getShellData } from "../lib/session";
 import DashboardHeader from "../_components/shell/DashboardHeader";
@@ -7,6 +8,8 @@ import GrowthView from "../_components/growth/GrowthView";
 
 export default async function GrowthPage() {
   const [user, shell] = await Promise.all([getDashboardUser(), getShellData()]);
+  // Billing says why, and how to get back in.
+  if (!user.hasAccess) redirect("/dashboard/billing");
 
   // An account added from the dashboard whose onboarding isn't done yet:
   // there's no targeting or growth to show until it is.

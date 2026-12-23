@@ -3,6 +3,8 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
+import { signupIdOf } from "@/lib/auth/session";
+import { billing, hasAccess, isRunning } from "@/lib/billing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
 import { getSnapshotSummary } from "@/lib/instagram/growth";
@@ -13,6 +15,7 @@ import {
   pickActiveAccount,
   primarySignupId,
 } from "@/lib/accounts";
+import { displayStatus } from "./status";
 import type { DashboardShellData } from "./types";
 
 /**
@@ -42,6 +45,12 @@ export const getDashboardUser = cache(async () => {
     app_metadata: (claims.app_metadata ?? {}) as Record<string, unknown>,
   };
 
+  // Sessions from before the signup ID was in app_metadata don't have it yet.
+  if (!signupIdOf(user)) {
+    const { data: fresh } = await supabaseAdmin.auth.admin.getUserById(user.id);
+    if (fresh.user) user.app_metadata = fresh.user.app_metadata;
+  }
+
   // The tables have RLS on with no public policies, so read them with the
   // service role, scoped to this user's own accounts.
   const accounts = await listAccounts(user);
@@ -52,21 +61,17 @@ export const getDashboardUser = cache(async () => {
   );
   const isPrimary = signupId === primarySignupId(user);
   const signup = accounts.find((a) => a.id === signupId) ?? null;
+  const subscriptions = signupId
+    ? await billing.listSubscriptions(signupId)
+    : [];
 
-  const { data: subscription } = signupId
-    ? await supabaseAdmin
-        .from("paypal_subscriptions")
-        .select(
-          "paypal_subscription_id, plan, status, email, full_name, country, postal_code, created_at",
-        )
-        .eq("signup_id", signupId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-    : { data: null };
+  // The plan that's running, or else the last one they had.
+  const plans = subscriptions.filter((s) => s.kind === "plan");
+  const subscription = plans.find(isRunning) ?? plans[0] ?? null;
+  const now = new Date();
 
   const planSlug: string | null =
-    subscription?.plan ??
+    subscription?.items[0] ??
     signup?.plan ??
     (isPrimary ? (user.user_metadata?.plan as string) : null) ??
     null;
@@ -88,16 +93,12 @@ export const getDashboardUser = cache(async () => {
     profilePicUrl: signup?.instagram_profile_pic || null,
     planSlug,
     email: signup?.email ?? user.email ?? null,
-    subscription: subscription as {
-      paypal_subscription_id: string;
-      plan: string | null;
-      status: string | null;
-      email: string | null;
-      full_name: string | null;
-      country: string | null;
-      postal_code: string | null;
-      created_at: string;
-    } | null,
+    /** Without it only the Billing page opens. */
+    hasAccess: plans.some((plan) => hasAccess(plan, now)),
+    /** The main plan. */
+    subscription,
+    /** Everything this account has or had, the main plan included. */
+    subscriptions,
   };
 });
 
@@ -118,7 +119,7 @@ export async function getShellData(): Promise<DashboardShellData> {
     instagramUsername: u.instagramUsername,
     profilePicUrl: u.profilePicUrl,
     planName: u.planSlug ? getPlan(u.planSlug).name : null,
-    subscriptionStatus: u.subscription?.status ?? null,
+    subscriptionStatus: u.subscription && displayStatus(u.subscription.status),
     ...snapshots,
   };
 }

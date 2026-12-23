@@ -3,6 +3,33 @@ const PAYPAL_API_BASE =
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
 
+/** PayPal normally answers within a second or two; don't hang on a stuck call. */
+const TIMEOUT_MS = 10_000;
+
+/** PayPal answered, but with an error. */
+export class PayPalApiError extends Error {
+  readonly status: number;
+  /** PayPal's specific reason, e.g. SUBSCRIPTION_STATUS_INVALID. */
+  readonly issue: string | null;
+
+  constructor(status: number, body: string) {
+    // The body includes the debug_id PayPal support asks for.
+    super(`PayPal API error (${status}): ${body}`);
+    this.name = "PayPalApiError";
+    this.status = status;
+    this.issue = readIssue(body);
+  }
+}
+
+function readIssue(body: string): string | null {
+  try {
+    const error = JSON.parse(body);
+    return error.details?.[0]?.issue ?? error.name ?? null;
+  } catch {
+    return null; // not JSON, e.g. an HTML error page
+  }
+}
+
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
 async function getAccessToken(): Promise<string> {
@@ -31,6 +58,7 @@ async function getAccessToken(): Promise<string> {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -59,6 +87,7 @@ export function warmPayPal() {
 export async function paypalFetch(path: string, init: RequestInit = {}) {
   const token = await getAccessToken();
   const res = await fetch(`${PAYPAL_API_BASE}${path}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     ...init,
     headers: {
       ...init.headers,
@@ -68,10 +97,10 @@ export async function paypalFetch(path: string, init: RequestInit = {}) {
   });
 
   if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`PayPal API error (${res.status}): ${body}`);
+    throw new PayPalApiError(res.status, await res.text());
   }
 
-  // Some PayPal endpoints (e.g. cancel) return 204 with no body
-  return res.status === 204 ? null : res.json();
+  // Some PayPal endpoints (e.g. cancel) answer without a body.
+  const body = await res.text();
+  return body ? JSON.parse(body) : null;
 }

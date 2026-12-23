@@ -10,13 +10,13 @@ import InstagramAvatar from "@/components/custom/InstagramAvatar";
 import InstagramUsernameInput from "@/components/signup/InstagramUsernameInput";
 import { openChat } from "@/components/chat/openChat";
 import { BothPlan } from "@/lib/plans";
-import { noTrialPlanId } from "@/lib/paypal/plans";
 import { createClient } from "@/lib/supabaseClient";
 import { resetAll } from "@/libs/dataslice";
 import { cn } from "@/lib/utils";
 import {
   addInstagramAccount,
   checkNewAccount,
+  startNewAccount,
 } from "../../(app)/account-actions";
 
 type PlanSlug = "grow" | "scale";
@@ -122,16 +122,33 @@ export default function AddAccountDialog({
     setStep("pay");
   };
 
-  const onApproved = async (subscriptionID: string) => {
-    setSubmitting(true);
+  // What PayPal's window is open for, and why it couldn't be opened.
+  type Started = Awaited<ReturnType<typeof startNewAccount>>;
+  const checkout = useRef<Extract<Started, { ok: true }>["checkout"]>(null);
+  const refusal = useRef<string | null>(null);
+
+  const createSubscription = async () => {
     setError(null);
+    refusal.current = null;
     const { handle: h, plan: p, picture: pic } = latest.current;
-    const result = await addInstagramAccount({
-      subscriptionID,
+    const started = await startNewAccount({
       plan: p,
       username: h,
       profilePicUrl: pic ?? undefined,
-    }).catch(() => ({
+    });
+    if (!started.ok) {
+      refusal.current = started.message;
+      throw new Error(started.message);
+    }
+    checkout.current = started.checkout;
+    return started.checkout.subscriptionId;
+  };
+
+  const onApproved = async () => {
+    if (!checkout.current) return;
+    setSubmitting(true);
+    setError(null);
+    const result = await addInstagramAccount(checkout.current).catch(() => ({
       ok: false as const,
       message:
         "Your payment went through, but we couldn't add the account. Please chat with us and we'll add it for you.",
@@ -374,21 +391,13 @@ export default function AddAccountDialog({
                         shape: "pill",
                         label: "subscribe",
                       }}
-                      createSubscription={(_data, actions) =>
-                        actions.subscription.create({
-                          // The step before checked this plan is set up.
-                          plan_id: noTrialPlanId(latest.current.plan)!,
-                          custom_id: latest.current.handle,
-                        })
-                      }
-                      onApprove={async (data) => {
-                        if (data.subscriptionID)
-                          await onApproved(data.subscriptionID);
-                      }}
+                      createSubscription={createSubscription}
+                      onApprove={onApproved}
                       onError={(err) => {
                         console.error("PayPal SDK error (add account):", err);
                         setError({
                           message:
+                            refusal.current ??
                             "PayPal couldn't complete that. Please try again.",
                         });
                       }}

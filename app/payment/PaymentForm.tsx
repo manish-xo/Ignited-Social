@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import axios from "axios";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useAppDispatch, useAppSelector } from "@/libs/store";
 import { setPayment } from "@/libs/dataslice";
 import FullScreenLoader from "@/components/Loader/FullScreenLoader";
-import { UPSELL_AND_ADDONS_ENABLED } from "@/lib/flow/config";
+import ConfirmAgain from "@/components/payment/ConfirmAgain";
+import { useSubscriptionCheckout } from "@/hook/useSubscriptionCheckout";
 
 interface PaymentFormProps {
   plan: "grow" | "scale";
@@ -16,12 +15,12 @@ interface PaymentFormProps {
   username: string;
   /** The email they signed up with (from the checkout cookie), if known. */
   signupEmail: string;
-  trialDays: number;
-  /** When PayPal takes the first payment, e.g. "15 Dec". */
+  /** Without it the first month is charged today. */
+  freeTrial: boolean;
+  /** When PayPal takes the next payment after today, e.g. "15 Dec". */
   firstChargeLabel: string;
   /** The same date with the year, e.g. "Dec 15, 2026". */
   cancelByLabel: string;
-  paypalPlanId: string;
 }
 
 const COUNTRIES = [
@@ -44,11 +43,10 @@ export default function PaymentForm({
   price,
   username: usernameFromServer,
   signupEmail,
+  freeTrial,
   firstChargeLabel,
   cancelByLabel,
-  paypalPlanId,
 }: PaymentFormProps) {
-  const router = useRouter();
   const dispatch = useAppDispatch();
   // Fallback for when the checkout cookie is missing: signup also keeps the
   // user in Redux.
@@ -57,8 +55,6 @@ export default function PaymentForm({
   const [fullName, setFullName] = useState("");
   const [typedEmail, setTypedEmail] = useState("");
   const [country, setCountry] = useState("US");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   // The account is created with the signup email, so it can't be changed
   // here. Only ask for one if we somehow don't know it.
@@ -70,10 +66,37 @@ export default function PaymentForm({
 
   // PayPalButtons can hold on to the callbacks from its first render, which
   // would see the empty initial form. Read the latest values through a ref.
-  const formRef = useRef({ fullName, email, country });
+  const formRef = useRef({
+    fullName,
+    email,
+    country,
+    plan,
+    price,
+    freeTrial,
+  });
   useEffect(() => {
-    formRef.current = { fullName, email, country };
-  }, [fullName, email, country]);
+    formRef.current = { fullName, email, country, plan, price, freeTrial };
+  }, [fullName, email, country, plan, price, freeTrial]);
+
+  // Saved in the database by the API; keep a copy in Redux too so the next
+  // pages can read it.
+  const checkout = useSubscriptionCheckout((subscriptionId) => {
+    const form = formRef.current;
+    dispatch(
+      setPayment({
+        paymentId: subscriptionId,
+        username,
+        email: form.email,
+        plan: form.plan,
+        amount: form.price,
+        paymentMethod: "paypal",
+        status: "active",
+        fullName: form.fullName,
+        country: form.country,
+      }),
+    );
+  });
+  const { submitting, error } = checkout;
 
   return (
     <div className="mt-8 space-y-6">
@@ -161,11 +184,13 @@ export default function PaymentForm({
         <dl className="space-y-1.5 rounded-xl border border-border bg-  white px-4 py-3 text-sm">
           <div className="flex items-baseline justify-between gap-4 border-b border-border pb-1.5">
             <dt className="font-semibold text-ink">Due today</dt>
-            <dd className="font-heading text-lg font-bold text-ink">$0</dd>
+            <dd className="font-heading text-lg font-bold text-ink">
+              {freeTrial ? "$0" : `$${price}`}
+            </dd>
           </div>
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-secondary">
-              First payment <span className="text-muted">•</span>{" "}
+              {freeTrial ? "First" : "Next"} payment <span className="text-muted">•</span>{" "}
               {firstChargeLabel}
             </dt>
             <dd className="font-medium text-ink">${price}</dd>
@@ -182,7 +207,9 @@ export default function PaymentForm({
         <p className="mt-2 text-center text-xs text-muted">
           Cancel before{" "}
           <span className="font-semibold text-ink">{cancelByLabel}</span>
-          {` and you won't be charged.`}
+          {freeTrial
+            ? ` and you won't be charged.`
+            : ` and you won't be charged again.`}
         </p>
       </div>
 
@@ -193,91 +220,42 @@ export default function PaymentForm({
       )}
 
       <div>
-        <div
-          className={
-            !formValid || submitting ? "pointer-events-none opacity-40" : ""
-          }
-        >
-          <PayPalScriptProvider
-            options={{
-              clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
-              vault: true,
-              intent: "subscription",
-            }}
+        {checkout.retry ? (
+          <ConfirmAgain onRetry={checkout.retry} disabled={submitting} />
+        ) : (
+          <div
+            className={
+              !formValid || submitting ? "pointer-events-none opacity-40" : ""
+            }
           >
-            <PayPalButtons
-              style={{ layout: "vertical", shape: "pill", label: "subscribe" }}
-              createSubscription={(_data, actions) =>
-                actions.subscription.create({ plan_id: paypalPlanId })
-              }
-              onApprove={async (data) => {
-                setSubmitting(true);
-                setError(null);
-                const form = formRef.current;
-                try {
-                  const { data: res } = await axios.post(
-                    "/api/create-subscription",
-                    {
-                      subscriptionID: data.subscriptionID,
-                      plan,
-                      email: form.email,
-                      fullName: form.fullName,
-                      country: form.country,
-                      instagramUsername: username || undefined,
-                    },
-                  );
-
-                  // Saved to Supabase by the API; keep a copy in Redux too
-                  // so the upsell/success pages can read it.
-                  dispatch(
-                    setPayment({
-                      paymentId: res.customerId,
-                      username,
-                      email: form.email,
-                      plan,
-                      amount: price,
-                      paymentMethod: "paypal",
-                      status: "active",
-                      fullName: form.fullName,
-                      country: form.country,
-                    }),
-                  );
-
-                  const params = new URLSearchParams({
-                    plan,
-                    customer: res.customerId,
-                    username,
-                  });
-                  // replace: Back mustn't return to the paid-for form.
-                  // With upsell and add-ons switched off, go straight to
-                  // "Setup complete".
-                  router.replace(
-                    UPSELL_AND_ADDONS_ENABLED
-                      ? `/upsell/payment/success?${params.toString()}`
-                      : `/Addons/payment/complete?${new URLSearchParams({ plan, username }).toString()}`,
-                  );
-                } catch (err) {
-                  const message = axios.isAxiosError(err)
-                    ? err.response?.data?.message
-                    : undefined;
-                  console.error("create-subscription failed:", err);
-                  setError(
-                    message ??
-                      "Something went wrong confirming your subscription.",
-                  );
-                  setSubmitting(false);
+            <PayPalScriptProvider
+              options={{
+                clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
+                vault: true,
+                intent: "subscription",
+              }}
+            >
+              <PayPalButtons
+                style={{ layout: "vertical", shape: "pill", label: "subscribe" }}
+                createSubscription={() =>
+                  checkout.start({
+                    kind: "plan",
+                    items: [formRef.current.plan],
+                    fullName: formRef.current.fullName,
+                    country: formRef.current.country,
+                    freeTrial: formRef.current.freeTrial,
+                  })
                 }
-              }}
-              onError={(err) => {
-                console.error("PayPal SDK error:", err, { paypalPlanId });
-                setError("PayPal couldn't complete that. Please try again.");
-              }}
-              onCancel={(data) => {
-                console.warn("PayPal checkout cancelled:", data);
-              }}
-            />
-          </PayPalScriptProvider>
-        </div>
+                onApprove={async (data) => {
+                  if (data.subscriptionID) {
+                    await checkout.approve(data.subscriptionID);
+                  }
+                }}
+                onError={checkout.fail}
+              />
+            </PayPalScriptProvider>
+          </div>
+        )}
       </div>
     </div>
   );

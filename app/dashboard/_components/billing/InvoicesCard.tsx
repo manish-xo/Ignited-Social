@@ -32,7 +32,7 @@ export default function InvoicesCard({
   demo?: boolean;
 }) {
   const upcoming =
-    main && main.status === "ACTIVE" && main.nextBillingDate
+    main?.status === "ACTIVE" && !main.problem && main.nextBillingDate
       ? {
           amount: data.monthlyTotal,
           date: main.nextBillingDate,

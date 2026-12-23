@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { UPSELL_AND_ADDONS_ENABLED } from "@/lib/flow/config";
 import type { BillingPageData } from "../../lib/types";
+import PaymentProblem from "./PaymentProblem";
 import BillingDetailsCard from "./BillingDetailsCard";
 import SubscriptionCard from "./SubscriptionCard";
 import PlansCard from "./PlansCard";
@@ -39,6 +40,17 @@ export default function BillingView({
     >
       <div className="grid min-w-0 gap-4">
         {header}
+
+        {data.subscriptions
+          .filter((s) => s.problem)
+          .map((s) => (
+            <PaymentProblem
+              key={s.id}
+              subscription={s}
+              paypalManageUrl={data.paypalManageUrl}
+              asOf={data.asOf}
+            />
+          ))}
 
         <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           <BillingDetailsCard billing={data.billing} demo={demo} />

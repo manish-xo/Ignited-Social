@@ -11,7 +11,10 @@ export async function sendManagerFeedback(comment: string) {
   const text = comment.trim().slice(0, 1000);
   if (!text)
     return { ok: false as const, message: "Write your feedback first." };
-  const { user } = await getDashboardUser();
+  const { user, hasAccess } = await getDashboardUser();
+  if (!hasAccess) {
+    return { ok: false as const, message: "Your plan has ended." };
+  }
 
   const { error } = await supabaseAdmin.from("manager_ratings").upsert({
     user_id: user.id,
@@ -39,8 +42,8 @@ export async function updateAnswers(patch: Record<string, unknown>) {
     console.error("Edited answers rejected:", parsed.error.issues);
     return { ok: false as const };
   }
-  const { user, signupId, isPrimary } = await getDashboardUser();
-  if (!signupId) return { ok: false as const };
+  const { user, signupId, isPrimary, hasAccess } = await getDashboardUser();
+  if (!signupId || !hasAccess) return { ok: false as const };
   const owner = { userId: user.id, signupId, isPrimary };
 
   // Read first, so the answers that weren't edited are kept as they are.

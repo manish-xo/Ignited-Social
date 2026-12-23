@@ -260,12 +260,11 @@ export default function PricingPlans() {
           </p>
           <p className="mt-1.5 text-sm leading-relaxed text-secondary sm:text-base">
             We want you to stay because you value the work. If you decide to
-            leave, cancel anytime and we&rsquo;ll automatically refund your most
-            recent payment.
+            leave, cancel anytime and ask for your most recent payment back.
           </p>
           <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
-            This applies during your first paid month and every month after. No
-            explanation needed.
+            This applies during your first paid month and every month after. Tell
+            us why, and our team reviews your request.
           </p>
         </div>
       </div>

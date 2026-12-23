@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { billing } from "@/lib/billing";
 import { getDashboardUser } from "../../lib/session";
 
 const detailsSchema = z.object({
@@ -30,8 +30,8 @@ export async function updateBillingDetails(
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0].message };
   }
-  const { subscription } = await getDashboardUser();
-  if (!subscription?.paypal_subscription_id) {
+  const { signupId, subscription } = await getDashboardUser();
+  if (!signupId || !subscription) {
     return {
       ok: false,
       message: "There's no subscription on this account yet.",
@@ -39,15 +39,17 @@ export async function updateBillingDetails(
   }
 
   const { name, country, postalCode } = parsed.data;
-  const { error } = await supabaseAdmin
-    .from("paypal_subscriptions")
-    .update({
-      full_name: name,
-      country,
-      postal_code: postalCode.toUpperCase() || null,
-    })
-    .eq("paypal_subscription_id", subscription.paypal_subscription_id);
-  if (error) {
+  try {
+    await billing.updateCustomerDetails({
+      signupId,
+      id: subscription.id,
+      details: {
+        fullName: name,
+        country,
+        postalCode: postalCode.toUpperCase() || null,
+      },
+    });
+  } catch (error) {
     console.error("Saving billing details failed:", error);
     return { ok: false, message: "Couldn't save. Please try again." };
   }

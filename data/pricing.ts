@@ -294,7 +294,7 @@ export const riskPoints: RiskPoint[] = [
     // description:
     //   "Not seeing real growth? Get a full refund, no questions asked.",
     title: "Hassle Free",
-    description: "Cancel and your last payment is refunded. No claim to file.",
+    description: "Cancel and ask for your last payment back. We review every request.",
   },
   {
     icon: XCircle,
@@ -438,7 +438,7 @@ export const accordionData: Accordion[] = [
     // question: "Are the followers real people?",
     question: "What if it doesn't work?",
     answer:
-      "Two options. Cancel and your last payment is refunded, no questions asked. Or talk to your growth manager first — they'll usually retarget your audience or take another look at your content. Not clicking with your manager? Ask for a different one. We don't leave anyone stuck.",
+      "Two options. Cancel and ask for your last payment back, and our team reviews your request. Or talk to your growth manager first — they'll usually retarget your audience or take another look at your content. Not clicking with your manager? Ask for a different one. We don't leave anyone stuck.",
   },
   {
     value: "item-3",

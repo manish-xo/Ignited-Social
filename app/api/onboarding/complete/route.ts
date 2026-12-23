@@ -77,7 +77,7 @@ export const POST = async (req: NextRequest) => {
   if (!signupId) {
     console.error("onboarding/complete: no account for user", user.id);
     return NextResponse.json(
-      { message: "We couldn't find your account. Please chat with us." },
+      { message: "We couldn't find your account. Please contact support." },
       { status: 409 },
     );
   }

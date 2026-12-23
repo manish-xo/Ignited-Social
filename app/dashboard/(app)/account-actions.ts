@@ -1,15 +1,14 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { paypalFetch } from "@/lib/paypal/client";
-import { noTrialPlanId, noTrialPlansReady } from "@/lib/paypal/plans";
+import { billing } from "@/lib/billing";
 import {
   activeAccountCookie,
   multipleAccountsReady,
-  pendingOnboarding,
+  syncAccount,
   whyUsernameUnavailable,
 } from "@/lib/accounts";
 import { normalizeUsername } from "@/service/utils";
@@ -53,9 +52,7 @@ export async function checkNewAccount(username: string): Promise<Result> {
   }
   const { accounts } = await getDashboardUser();
   try {
-    // Added accounts are charged from day one (the customer already had
-    // their free trial), so they need the no-trial PayPal plans.
-    if (!noTrialPlansReady() || !(await multipleAccountsReady())) {
+    if (!(await multipleAccountsReady())) {
       return {
         ok: false,
         message:
@@ -70,23 +67,31 @@ export async function checkNewAccount(username: string): Promise<Result> {
   }
 }
 
-const addSchema = z.object({
-  subscriptionID: z.string().min(1).max(64),
+const startSchema = z.object({
   plan: z.enum(["grow", "scale"]),
   username: usernameSchema,
   profilePicUrl: z.string().max(2000).optional(),
 });
 
+/** What the payment window needs, and what to confirm once it's approved. */
+interface NewAccountCheckout {
+  signupId: string;
+  provider: string;
+  subscriptionId: string;
+}
+
 /**
- * After PayPal approves the new account's subscription: check it with PayPal,
- * save the account and its plan, and queue its onboarding.
+ * The customer opened the payment window: save the new account and start its
+ * subscription. It stays off the dashboard until it's paid for.
  */
-export async function addInstagramAccount(
-  input: z.input<typeof addSchema>,
-): Promise<Result> {
-  const parsed = addSchema.safeParse(input);
+export async function startNewAccount(
+  input: z.input<typeof startSchema>,
+): Promise<
+  { ok: true; checkout: NewAccountCheckout } | { ok: false; message: string }
+> {
+  const parsed = startSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: TRY_AGAIN };
-  const { subscriptionID, plan, username, profilePicUrl } = parsed.data;
+  const { plan, username, profilePicUrl } = parsed.data;
   const {
     user,
     accounts,
@@ -94,127 +99,113 @@ export async function addInstagramAccount(
     subscription: current,
   } = await getDashboardUser();
 
-  // Paid, but the account couldn't be saved: they must be able to reach us.
-  const PAID_NOT_SAVED =
-    "Your payment went through, but we couldn't add the account. Please chat with us and we'll add it for you.";
+  try {
+    const reason = await whyUsernameUnavailable(username, accounts);
+    if (reason) return { ok: false, message: reason };
+
+    const signupId = await saveUnpaidAccount(user.id, {
+      instagram_username: username,
+      instagram_profile_pic: profilePicUrl || "",
+      email: email ?? user.email,
+      plan,
+    });
+    const origin = (await headers()).get("origin");
+    const { provider, providerSubscriptionId } = await billing.startCheckout({
+      signupId,
+      product: { kind: "plan", items: [plan] },
+      // The customer already had their trial, so it's charged today.
+      freeTrial: false,
+      existingCustomer: true,
+      returnUrl: new URL("/dashboard/billing", origin ?? undefined).href,
+      // Billing details are the customer's, so carry them over.
+      customer: {
+        email: (email ?? user.email)?.toLowerCase() ?? null,
+        fullName: current?.fullName ?? null,
+        country: current?.country ?? null,
+        postalCode: current?.postalCode ?? null,
+        instagramUsername: username,
+      },
+    });
+    return {
+      ok: true,
+      checkout: { signupId, provider, subscriptionId: providerSubscriptionId },
+    };
+  } catch (err) {
+    console.error("Starting a new account failed:", err);
+    return { ok: false, message: TRY_AGAIN };
+  }
+}
+
+/** One row per handle, however often the payment window is opened. */
+async function saveUnpaidAccount(
+  userId: string,
+  details: Record<string, string | null>,
+): Promise<string> {
+  const { data: earlier, error } = await supabaseAdmin
+    .from("Signup")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("instagram_username", details.instagram_username)
+    .limit(1);
+  if (error) throw error;
+
+  const table = supabaseAdmin.from("Signup");
+  const saved = await (
+    earlier.length
+      ? table.update(details).eq("id", earlier[0].id)
+      : table.insert({ ...details, user_id: userId })
+  )
+    .select("id")
+    .single();
+  if (saved.error) throw saved.error;
+  return saved.data.id;
+}
+
+const confirmSchema = z.object({
+  signupId: z.uuid(),
+  provider: z.string().min(1).max(30),
+  subscriptionId: z.string().min(1).max(64),
+});
+
+/**
+ * After the customer approves the new account's subscription: check it with
+ * the payment provider, queue the account's onboarding and show it. If this
+ * never arrives, the webhook does the same.
+ */
+export async function addInstagramAccount(
+  input: NewAccountCheckout,
+): Promise<Result> {
+  const parsed = confirmSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: TRY_AGAIN };
+  const { signupId, provider, subscriptionId } = parsed.data;
+  const { user } = await getDashboardUser();
 
   try {
-    const sub = await paypalFetch(
-      `/v1/billing/subscriptions/${subscriptionID}`,
-    );
-    // Right after approval PayPal can still say APPROVED for a few seconds.
-    if (!["ACTIVE", "APPROVED"].includes(sub.status)) {
-      return {
-        ok: false,
-        message:
-          "PayPal hasn't confirmed the subscription yet. Please try again.",
-      };
-    }
-    // Must be the no-trial plan: an added account doesn't get a second trial.
-    if (sub.plan_id !== noTrialPlanId(plan)) {
-      console.error("Add account: PayPal plan mismatch", {
-        subscriptionID,
-        claimed: plan,
-        actual: sub.plan_id,
-      });
-      return { ok: false, message: PAID_NOT_SAVED };
-    }
-
-    // Pressed twice, or the first try timed out after saving: already done.
-    const { data: existing } = await supabaseAdmin
-      .from("paypal_subscriptions")
-      .select("signup_id")
-      .eq("paypal_subscription_id", subscriptionID)
-      .maybeSingle();
-    if (
-      existing?.signup_id &&
-      accounts.some((a) => a.id === existing.signup_id)
-    ) {
-      (await cookies()).set(activeAccountCookie(existing.signup_id));
-      return { ok: true };
-    }
-
-    const reason = await whyUsernameUnavailable(username, accounts);
-    if (reason) {
-      console.error(
-        `Add account: @${username} paid for but unavailable: ${reason}`,
-        {
-          subscriptionID,
-        },
-      );
-      return { ok: false, message: PAID_NOT_SAVED };
-    }
-
-    const { data: signup, error: signupError } = await supabaseAdmin
+    const { data: signup, error } = await supabaseAdmin
       .from("Signup")
-      .insert({
-        instagram_username: username,
-        instagram_profile_pic: profilePicUrl || "",
-        email: email ?? user.email,
-        plan,
-        user_id: user.id,
-      })
       .select("id")
-      .single();
-    if (signupError) {
-      console.error("Add account: saving signup failed:", signupError, {
-        subscriptionID,
-      });
-      return { ok: false, message: PAID_NOT_SAVED };
-    }
+      .eq("id", signupId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!signup) return { ok: false, message: TRY_AGAIN };
 
-    // Billing details are the customer's, so carry them over.
-    const { error: subError } = await supabaseAdmin
-      .from("paypal_subscriptions")
-      .insert({
-        signup_id: signup.id,
-        paypal_subscription_id: subscriptionID,
-        plan,
-        status: sub.status,
-        email: email ?? user.email,
-        full_name: current?.full_name ?? null,
-        country: current?.country ?? null,
-        postal_code: current?.postal_code ?? null,
-        instagram_username: username,
-      });
-    if (subError) {
-      console.error("Add account: saving subscription failed:", subError, {
-        subscriptionID,
-        signupId: signup.id,
-      });
-      return { ok: false, message: PAID_NOT_SAVED };
-    }
-
-    // Read app_metadata fresh: the session's copy can be out of date.
-    const { data: fresh } = await supabaseAdmin.auth.admin.getUserById(user.id);
-    const appMetadata = fresh.user?.app_metadata ?? user.app_metadata;
-    const { error: metaError } = await supabaseAdmin.auth.admin.updateUserById(
-      user.id,
-      {
-        app_metadata: {
-          ...appMetadata,
-          pending_onboarding: [
-            ...pendingOnboarding({ id: user.id, app_metadata: appMetadata }),
-            signup.id,
-          ],
-        },
-      },
+    await syncAccount(
+      await billing.confirmCheckout({
+        signupId,
+        provider,
+        providerSubscriptionId: subscriptionId,
+      }),
     );
-    (await cookies()).set(activeAccountCookie(signup.id));
-    if (metaError) {
-      // Saved and on the dashboard, but onboarding can't open for it.
-      console.error("Add account: queueing onboarding failed:", metaError, {
-        signupId: signup.id,
-      });
-      return {
-        ok: false,
-        message:
-          "We added the account, but couldn't start its setup. Please chat with us and we'll finish it with you.",
-      };
-    }
+    (await cookies()).set(activeAccountCookie(signupId));
     return { ok: true };
   } catch (err) {
-    console.error("Add account failed:", err, { subscriptionID });
-    return { ok: false, message: PAID_NOT_SAVED };
+    console.error("Add account failed:", err, { subscriptionId, signupId });
+    // They've approved it, so they must be able to reach us.
+    return {
+      ok: false,
+      message:
+        "Your payment went through, but we couldn't finish adding the account. Refresh in a minute; if it isn't there, chat with us and we'll add it for you.",
+    };
   }
 }

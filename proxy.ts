@@ -18,9 +18,11 @@ const FUNNEL_PAGES: Record<string, FlowStage> = {
   "/Dashboard-Setup/Setup": "addons_done",
 };
 
-// Pages for logged-in customers only (Supabase Auth session).
+// Pages behind a login (Supabase Auth session). Admin pages also check the role
+// themselves.
 const isAuthPage = (path: string) =>
   path === "/onboarding" ||
+  path.startsWith("/admin") ||
   (path.startsWith("/dashboard") && path !== "/dashboard/login");
 
 const redirectTo = (req: NextRequest, target: string) => {
@@ -78,6 +80,8 @@ export async function proxy(req: NextRequest) {
       );
     }
 
+    if (path.startsWith("/admin")) return res;
+
     // Onboarding is a one-time wizard per Instagram account: the first
     // account has to finish it before the dashboard opens, and an account
     // added later (app_metadata.pending_onboarding) opens it again until done.
@@ -94,6 +98,10 @@ export async function proxy(req: NextRequest) {
       if (fresh.user) meta = fresh.user.app_metadata;
     }
     const onboarded = isOnboarded();
+    // Admins who aren't customers have no dashboard to go to.
+    if (!onboarded && claims.app_metadata?.role === "admin") {
+      return NextResponse.redirect(new URL("/admin/refunds", req.url));
+    }
     if (path === "/onboarding" && onboarded && !hasPending()) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
@@ -125,5 +133,6 @@ export const config = {
     "/Dashboard-Setup/Setup",
     "/onboarding",
     "/dashboard/:path*",
+    "/admin/:path*",
   ],
 };

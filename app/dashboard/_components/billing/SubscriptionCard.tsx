@@ -1,41 +1,15 @@
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { formatDate } from "../../lib/format";
+import { supportMailto } from "../../lib/support";
 import type { BillingPageData, SubscriptionLine } from "../../lib/types";
 import { StatusChip } from "../ui";
 import { CancelTrigger } from "./CancelSubscriptions";
+import PaidPeriod from "./PaidPeriod";
 import { BillingCard, DetailRow, money, pillButton } from "./parts";
-
-const DAY = 86_400_000;
 
 const cancellable = (s: SubscriptionLine) =>
   s.status === "ACTIVE" || s.status === "APPROVED" || s.status === "SUSPENDED";
-
-/** How far through the paid (or trial) period today is. */
-function PeriodBar({ main, now }: { main: SubscriptionLine; now: number }) {
-  if (!main.periodStart || !main.paidUntil) return null;
-  const from = Date.parse(main.periodStart);
-  const to = Date.parse(main.paidUntil);
-  const done = Math.min(1, Math.max(0, (now - from) / Math.max(1, to - from)));
-  const daysLeft = Math.max(0, Math.ceil((to - now) / DAY));
-  const left = `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`;
-  return (
-    <div
-      role="progressbar"
-      aria-label={main.inTrial ? "Free trial used" : "Paid period used"}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(done * 100)}
-      aria-valuetext={left}
-      title={left}
-      className="mt-1 h-1.5 overflow-hidden rounded-full bg-action-tint"
-    >
-      <div
-        className="h-full rounded-full bg-action"
-        style={{ width: `${done * 100}%` }}
-      />
-    </div>
-  );
-}
 
 /** The account's plan subscription: what it is, its status and next charge. */
 export default function SubscriptionCard({
@@ -52,6 +26,8 @@ export default function SubscriptionCard({
   );
   const ended = main && !cancellable(main);
   const cancelled = main?.status === "CANCELLED";
+  const stillOpen =
+    !!main?.paidUntil && Date.parse(main.paidUntil) > data.asOf;
 
   return (
     <BillingCard
@@ -84,7 +60,10 @@ export default function SubscriptionCard({
             )}
             <DetailRow label="Plan">{data.plan?.name ?? main.name}</DetailRow>
             <DetailRow label="Status">
-              <StatusChip status={main.status} className="text-[12px]" />
+              <StatusChip
+                status={main.problem ? "PAYMENT_FAILED" : main.status}
+                className="text-[12px]"
+              />
             </DetailRow>
             <DetailRow label="Price">
               {money(main.monthlyPrice)}
@@ -98,16 +77,35 @@ export default function SubscriptionCard({
               <DetailRow
                 label={
                   ended
-                    ? "Access ends"
-                    : main.inTrial
-                      ? "First payment"
-                      : "Next payment"
+                    ? stillOpen
+                      ? "Access ends"
+                      : "Access ended"
+                    : main.problem
+                      ? "Next try"
+                      : main.inTrial
+                        ? "First payment"
+                        : "Next payment"
                 }
                 className="border-0"
               >
-                {formatDate(main.paidUntil) ?? "—"}
+                {formatDate(
+                  main.problem ? main.nextBillingDate : main.paidUntil,
+                ) ?? "—"}
               </DetailRow>
-              {!ended && <PeriodBar main={main} now={data.asOf} />}
+              {main.periodStart &&
+                main.paidUntil &&
+                !main.problem &&
+                (!ended || stillOpen) && (
+                  <PaidPeriod
+                    start={main.periodStart}
+                    end={main.paidUntil}
+                    cancelled={cancelled}
+                    inTrial={main.inTrial}
+                    lastPayment={main.lastPayment}
+                    nextCharge={data.monthlyTotal}
+                    now={data.asOf}
+                  />
+                )}
             </div>
           </dl>
 
@@ -136,10 +134,34 @@ export default function SubscriptionCard({
 
           <div className="mt-auto pt-3 text-center">
             {cancelled ? (
-              <p className="text-[13px] text-secondary">
-                Cancelled. No more charges; access runs until{" "}
-                {formatDate(main.paidUntil)}.
-              </p>
+              <>
+                <p className="text-[13px] text-secondary">
+                  Your plan is cancelled. You won&apos;t be charged again.{" "}
+                  {stillOpen
+                    ? `Your Brand Manager keeps working on your account until ${formatDate(main.paidUntil)}.`
+                    : main.lastPayment === "pending"
+                      ? "Your payment is still under review, so your access has ended. If it goes through, our team will review it for a refund."
+                      : "Your access has ended, so only Billing is open."}
+                </p>
+                {data.canRestart ? (
+                  <Link
+                    href="/price"
+                    className="mt-3 inline-flex h-10 items-center rounded-full bg-action px-5 text-sm font-semibold text-white outline-none transition-colors duration-150 hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
+                  >
+                    Restart plan
+                  </Link>
+                ) : (
+                  <a
+                    href={supportMailto(
+                      "Restart my plan",
+                      `I'd like to restart the plan for @${username?.replace(/^@/, "") ?? ""}.\n`,
+                    )}
+                    className="mt-2 inline-block rounded text-[13px] font-semibold text-action-hover underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-action"
+                  >
+                    Ask us to restart it
+                  </a>
+                )}
+              </>
             ) : (
               !ended && (
                 <CancelTrigger

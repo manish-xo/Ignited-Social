@@ -1,13 +1,18 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { signupIdOf } from "@/lib/auth/session";
+import type { Subscription } from "@/lib/billing/types";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { normalizeUsername } from "@/service/utils";
 
 /**
  * One login can hold several Instagram accounts. Each one is a Signup row
- * with its own PayPal plan, onboarding answers and Instagram login.
+ * with its own plan, onboarding answers and Instagram login.
  *
- * - The first account is the login's user_metadata.signup_id (as before).
- * - Accounts added from the dashboard are linked by Signup.user_id.
+ * - The first account is the login's app_metadata.signup_id (not user_metadata,
+ *   which users can edit themselves).
+ * - Accounts added from the dashboard are linked by Signup.user_id. The row is
+ *   there before they pay, so it only counts once it has had a plan.
  * - The account being looked at is kept in a cookie, checked against this
  *   list on every request so nobody can open an account that isn't theirs.
  * - Accounts paid for but not onboarded yet are listed in
@@ -36,15 +41,13 @@ export interface AccountRow {
 
 interface UserLike {
   id: string;
-  user_metadata?: Record<string, unknown>;
   app_metadata?: Record<string, unknown>;
 }
 
 const COLUMNS =
   "id, instagram_username, instagram_profile_pic, plan, email, created_at";
 
-export const primarySignupId = (user: UserLike) =>
-  (user.user_metadata?.signup_id as string | undefined) || null;
+export const primarySignupId = signupIdOf;
 
 export const pendingOnboarding = (user: UserLike): string[] => {
   const list = user.app_metadata?.pending_onboarding;
@@ -52,6 +55,19 @@ export const pendingOnboarding = (user: UserLike): string[] => {
     ? list.filter((id): id is string => typeof id === "string" && !!id)
     : [];
 };
+
+/** Which of these signups have or had a plan, i.e. got through checkout. */
+export async function signupsWithPlan(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const { data, error } = await supabaseAdmin
+    .from("subscriptions")
+    .select("signup_id")
+    .eq("kind", "plan")
+    .in("status", ["active", "past_due", "cancelled"])
+    .in("signup_id", ids);
+  if (error) throw error;
+  return new Set(data.map((s) => s.signup_id as string));
+}
 
 /** Every Instagram account on this login: the first one, then by age. */
 export async function listAccounts(user: UserLike): Promise<AccountRow[]> {
@@ -73,9 +89,11 @@ export async function listAccounts(user: UserLike): Promise<AccountRow[]> {
 
   const rows = new Map<string, AccountRow>();
   if (first.data) rows.set(String(first.data.id), first.data as AccountRow);
-  for (const row of (owned.data ?? []) as AccountRow[]) {
-    rows.set(String(row.id), row);
-  }
+  const added = ((owned.data ?? []) as AccountRow[]).filter(
+    (row) => row.id !== primary,
+  );
+  const paid = await signupsWithPlan(added.map((row) => row.id));
+  for (const row of added) if (paid.has(row.id)) rows.set(row.id, row);
   return [...rows.values()];
 }
 
@@ -132,6 +150,64 @@ export async function multipleAccountsReady(): Promise<boolean> {
   return true;
 }
 
+/** For route handlers: the account the dashboard is showing. */
+export async function activeSignupId(user: UserLike): Promise<string | null> {
+  const cookie = (await cookies()).get(ACTIVE_ACCOUNT_COOKIE)?.value;
+  return pickActiveAccount(user, await listAccounts(user), cookie);
+}
+
+/**
+ * Keeps an account in step with its plan: which plan the switcher shows, and
+ * for an added account, that its onboarding is waiting. Also called from the
+ * webhook, so closing the browser right after paying loses nothing. Safe to
+ * repeat.
+ */
+export async function syncAccount({
+  kind,
+  status,
+  items,
+  signupId,
+}: Pick<Subscription, "kind" | "status" | "items" | "signupId">) {
+  const running = status === "active" || status === "past_due";
+  if (kind !== "plan" || !running || !signupId) return;
+  const { data: signup, error } = await supabaseAdmin
+    .from("Signup")
+    .update({ plan: items[0] })
+    .eq("id", signupId)
+    .select("user_id")
+    .maybeSingle();
+  if (error) throw error;
+  if (signup?.user_id) await queueOnboarding(signup.user_id, signupId);
+}
+
+async function queueOnboarding(userId: string, signupId: string) {
+  const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+  if (error) throw error;
+  const primary = primarySignupId(data.user);
+  const pending = pendingOnboarding(data.user);
+  // The first account's onboarding has its own flag.
+  if (!primary || primary === signupId || pending.includes(signupId)) return;
+
+  const { data: answered, error: answersError } = await supabaseAdmin
+    .from("onboarding_responses")
+    .select("signup_id")
+    .eq("signup_id", signupId)
+    .limit(1);
+  if (answersError) throw answersError;
+  if (answered.length) return;
+
+  const { error: saveError } = await supabaseAdmin.auth.admin.updateUserById(
+    userId,
+    {
+      app_metadata: {
+        ...data.user.app_metadata,
+        pending_onboarding: [...pending, signupId],
+      },
+    },
+  );
+  if (saveError) throw saveError;
+}
+
 /** For route handlers: their accounts, the one shown, and the one onboarding. */
 export async function accountContext(
   user: UserLike,
@@ -168,13 +244,14 @@ export async function whyUsernameUnavailable(
   if (!signups.length) return null;
 
   const { data: paid, error: paidError } = await supabaseAdmin
-    .from("paypal_subscriptions")
+    .from("subscriptions")
     .select("id")
+    .eq("kind", "plan")
     .in(
       "signup_id",
       signups.map((s) => s.id),
     )
-    .in("status", ["ACTIVE", "APPROVED"])
+    .in("status", ["active", "past_due"])
     .limit(1);
   if (paidError) throw paidError;
   return paid.length

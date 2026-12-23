@@ -62,14 +62,21 @@ export function CancelProvider({
 }) {
   // Ids ticked when the dialog opens; null while it's closed.
   const [picking, setPicking] = useState<string[] | null>(null);
-  const open = useCallback((ids: string[]) => setPicking(ids), []);
   const active = subscriptions.filter(cancellable);
+  const hasActive = active.length > 0;
+  const open = useCallback(
+    (ids: string[]) => {
+      if (hasActive) setPicking(ids);
+    },
+    [hasActive],
+  );
 
   return (
     <CancelContext.Provider value={open}>
       {children}
       <AnimatePresence>
-        {picking && active.length > 0 && (
+        {/* Stays open once everything is cancelled, to say what happened. */}
+        {picking && (
           <CancelDialog
             active={active}
             initial={picking}
@@ -137,10 +144,16 @@ function CancelDialog({
   const kept = active.filter((s) => !picked.has(s.id));
   const saving = chosen.reduce((sum, s) => sum + s.monthlyPrice, 0);
   const everything = chosen.length === active.length;
-  const inTrial = chosen.length > 0 && chosen.every((s) => s.inTrial);
+  // Once done, `active` no longer has the cancelled ones.
+  const subject = step === "done" ? done : chosen;
+  const inTrial = subject.length > 0 && subject.every((s) => s.inTrial);
+  // Cancelling these ends them at once: we don't have the money yet.
+  const isInReview = (s: SubscriptionLine) => s.lastPayment === "pending";
+  const inReview = subject.some(isInReview);
   // When what's picked stops: the latest end among them.
   const endsOn =
-    chosen
+    subject
+      .filter((s) => !isInReview(s))
       .map((s) => s.paidUntil)
       .filter((d): d is string => !!d)
       .sort()
@@ -291,6 +304,11 @@ function CancelDialog({
               )}
               {kept.length > 0 &&
                 ` ${names(kept)} ${kept.length === 1 ? "stays" : "stay"} active.`}
+              {inReview &&
+                " Your payment is still under review, so your access has ended. If it goes through, our team will review it for a refund."}
+              {!inTrial &&
+                !inReview &&
+                " Want your last payment back? You can ask for a refund under Payment history."}
             </p>
             {error && <p className="mt-3 text-sm text-danger-ink">{error}</p>}
             <button
@@ -392,6 +410,8 @@ function CancelDialog({
                         {formatMoney(saving)}
                       </span>{" "}
                       a month.
+                      {inReview &&
+                        " Your payment is still under review, so your access ends right away. If it goes through, our team will review it for a refund."}
                       {endsOn && (
                         <>
                           {" "}
@@ -419,7 +439,7 @@ function CancelDialog({
                   )}
                 </div>
 
-                {planPicked && plan?.periodStart && plan.paidUntil && (
+                {planPicked && !inReview && plan?.periodStart && plan.paidUntil && (
                   <PaidPeriod
                     start={plan.periodStart}
                     end={plan.paidUntil}
