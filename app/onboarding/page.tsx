@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import axios from "axios";
 import { type StepDefinition } from "./components/stepper/StepperShell";
 import StepperShell from "./components/stepper/StepperShell";
@@ -100,8 +99,6 @@ const saveProgress = (
   });
 
 export default function OnboardingPage() {
-  const router = useRouter();
-
   // Where this customer left off last time (null while loading).
   const [saved, setSaved] = useState<SavedProgress | null>(null);
 
@@ -159,8 +156,10 @@ export default function OnboardingPage() {
     // /onboarding closed and opens the dashboard.
     try {
       const { data } = await axios.post("/api/onboarding/complete", formData);
+      // A full page load, not router.replace: logging in tried /dashboard first
+      // and was sent here, and the router remembers that and stays put.
       // replace: Back from the dashboard shouldn't reopen the finished wizard.
-      router.replace(data.next ?? "/dashboard");
+      window.location.replace(data.next ?? "/dashboard");
     } catch (err) {
       console.error("Failed to complete onboarding:", err);
       // The dashboard stays locked until this succeeds, so let them retry.

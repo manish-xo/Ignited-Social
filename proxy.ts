@@ -18,9 +18,11 @@ const FUNNEL_PAGES: Record<string, FlowStage> = {
   "/Dashboard-Setup/Setup": "addons_done",
 };
 
-// Pages for logged-in customers only (Supabase Auth session).
+// Pages behind a login (Supabase Auth session). Admin pages also check the role
+// themselves.
 const isAuthPage = (path: string) =>
   path === "/onboarding" ||
+  path.startsWith("/admin") ||
   (path.startsWith("/dashboard") && path !== "/dashboard/login");
 
 const redirectTo = (req: NextRequest, target: string) => {
@@ -78,6 +80,8 @@ export async function proxy(req: NextRequest) {
       );
     }
 
+    if (path.startsWith("/admin")) return res;
+
     // Onboarding is a one-time wizard: finished → no way back in; not
     // finished → it has to be done before the dashboard opens.
     // The session carries app_metadata from when it was issued, so right after
@@ -87,6 +91,10 @@ export async function proxy(req: NextRequest) {
     if (!onboarded) {
       const { data: fresh } = await supabase.auth.refreshSession();
       onboarded = fresh.user?.app_metadata?.onboarding_completed === true;
+    }
+    // Admins who aren't customers have no dashboard to go to.
+    if (!onboarded && claims.app_metadata?.role === "admin") {
+      return NextResponse.redirect(new URL("/admin/refunds", req.url));
     }
     if (path === "/onboarding" && onboarded) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
@@ -119,5 +127,6 @@ export const config = {
     "/Dashboard-Setup/Setup",
     "/onboarding",
     "/dashboard/:path*",
+    "/admin/:path*",
   ],
 };

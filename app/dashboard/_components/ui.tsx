@@ -55,9 +55,29 @@ const STATUS: Record<string, { label: string; className: string }> = {
   SUSPENDED: { label: "Paused", className: "bg-warning-bg text-warning-ink" },
   CANCELLED: { label: "Cancelled", className: "bg-danger-bg text-danger-ink" },
   EXPIRED: { label: "Expired", className: "bg-danger-bg text-danger-ink" },
+  PAYMENT_FAILED: {
+    label: "Payment failed",
+    className: "bg-danger-bg text-danger-ink",
+  },
   paid: { label: "Paid", className: "bg-success-bg text-success-ink" },
-  pending: { label: "Pending", className: "bg-warning-bg text-warning-ink" },
-  failed: { label: "Failed", className: "bg-danger-bg text-danger-ink" },
+  pending: { label: "Payment under review", className: "bg-warning-bg text-warning-ink" },
+  failed: { label: "Payment failed", className: "bg-danger-bg text-danger-ink" },
+  refund_failed: {
+    label: "Refund failed",
+    className: "bg-danger-bg text-danger-ink",
+  },
+  requested: {
+    label: "Refund requested",
+    className: "bg-warning-bg text-warning-ink",
+  },
+  processing: {
+    label: "Refund in progress",
+    className: "bg-info-bg text-info-ink",
+  },
+  rejected: {
+    label: "Refund declined",
+    className: "bg-danger-bg text-danger-ink",
+  },
   refunded: { label: "Refunded", className: "bg-info-bg text-info-ink" },
 };
 

@@ -1,4 +1,5 @@
 import type { BillingPageData } from "../../lib/types";
+import PaymentProblem from "./PaymentProblem";
 import PlanHero from "./PlanHero";
 import SubscriptionsCard from "./SubscriptionsCard";
 import BillingDetailsCard from "./BillingDetailsCard";
@@ -34,6 +35,16 @@ export default function BillingView({
           the left column dissolves and `order` puts the card second. */}
       <div className="grid grid-cols-1 items-start gap-4 xl:contents">
         <div className="contents xl:col-start-1 xl:row-start-1 xl:block xl:min-w-0 xl:space-y-4">
+          {data.subscriptions
+            .filter((s) => s.problem)
+            .map((s) => (
+              <PaymentProblem
+                key={s.id}
+                subscription={s}
+                paypalManageUrl={data.paypalManageUrl}
+                asOf={data.asOf}
+              />
+            ))}
           {data.plan && (
             <PlanHero
               plan={data.plan}

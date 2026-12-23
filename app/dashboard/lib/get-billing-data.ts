@@ -1,6 +1,18 @@
 import "server-only";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import {
+  accessUntil,
+  latestPayment,
+  refundablePayment,
+  refunds,
+} from "@/lib/billing";
+import type { GatewayPayment } from "@/lib/billing/gateway";
+import type { Refund } from "@/lib/billing/refund-store";
+import type { Subscription } from "@/lib/billing/types";
 import { paypalFetch } from "@/lib/paypal/client";
+import {
+  paymentProblem,
+  type PayPalBillingInfo,
+} from "@/lib/paypal/payment-problem";
 import {
   cachedSubscription,
   rememberSubscription,
@@ -9,6 +21,7 @@ import { getPlan } from "@/lib/plans";
 import { UPSELL_OFFERS } from "@/lib/upsells";
 import { ADDON_OFFERS } from "@/app/Addons/lib/addons";
 import { getDashboardUser } from "./session";
+import { displayStatus } from "./status";
 import type {
   BillingPageData,
   OfferCard,
@@ -34,9 +47,8 @@ interface PayPalSubscription {
       address?: { country_code?: string; postal_code?: string };
     };
   };
-  billing_info?: {
-    next_billing_time?: string;
-    last_payment?: { time?: string };
+  billing_info?: PayPalBillingInfo & {
+    cycle_executions?: { tenure_type: string }[];
   };
 }
 
@@ -61,103 +73,80 @@ const paypalGet = <T>(path: string) =>
     signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
   }) as Promise<T>;
 
-function paymentStatus(s: string): Payment["status"] {
+function paymentStatus(s: string): GatewayPayment["status"] {
   if (s === "COMPLETED") return "paid";
   if (s === "REFUNDED" || s === "PARTIALLY_REFUNDED") return "refunded";
   if (s === "DECLINED") return "failed";
   return "pending";
 }
 
-interface Row {
-  id: string;
-  name: string;
-  kind: SubscriptionLine["kind"];
-  monthlyPrice: number;
-  dbStatus: string | null;
-  createdAt: string;
-  slugs: string[];
+const toPayments = (transactions: PayPalTransaction[]): GatewayPayment[] =>
+  transactions.map((t) => ({
+    id: t.id,
+    status: paymentStatus(t.status),
+    paidAt: t.time,
+    amount: Number(t.amount_with_breakdown?.gross_amount?.value) || 0,
+    currency: t.amount_with_breakdown?.gross_amount?.currency_code ?? "USD",
+  }));
+
+/** What the customer sees for a payment they asked to get back. */
+function refundStatus({ status }: Refund): Payment["status"] {
+  if (status === "completed") return "refunded";
+  // PayPal refusing it is for us to sort out.
+  return status === "failed" ? "processing" : status;
 }
 
-export async function getBillingData(): Promise<BillingPageData> {
-  const { signupId, subscription, planSlug, email } = await getDashboardUser();
+const nameOf = (s: Subscription) => {
+  if (s.kind === "plan") return `${getPlan(s.items[0]).name} plan`;
+  const offers = [...UPSELL_OFFERS, ...ADDON_OFFERS];
+  return s.items
+    .map((slug) => offers.find((o) => o.slug === slug)?.name ?? slug)
+    .join(" + ");
+};
 
-  const [{ data: upsells }, { data: addons }] = await Promise.all([
-    signupId
-      ? supabaseAdmin
-          .from("paypal_upsells")
-          .select(
-            "paypal_subscription_id, offer, monthly_amount, status, created_at",
-          )
-          .eq("signup_id", signupId)
-      : Promise.resolve({ data: [] }),
-    signupId
-      ? supabaseAdmin
-          .from("paypal_addons")
-          .select(
-            "paypal_subscription_id, addons, monthly_amount, status, created_at",
-          )
-          .eq("signup_id", signupId)
-      : Promise.resolve({ data: [] }),
-  ]);
+export async function getBillingData(): Promise<BillingPageData> {
+  const { subscription, subscriptions: all, planSlug, email } =
+    await getDashboardUser();
 
   const plan = planSlug ? getPlan(planSlug) : null;
 
-  const rows: Row[] = [];
-  if (subscription?.paypal_subscription_id) {
-    rows.push({
-      id: subscription.paypal_subscription_id,
-      name: `${plan?.name ?? "Growth"} plan`,
-      kind: "plan",
-      monthlyPrice: plan?.price ?? 0,
-      dbStatus: subscription.status,
-      createdAt: subscription.created_at,
-      slugs: [],
-    });
-  }
-  for (const u of upsells ?? []) {
-    rows.push({
-      id: u.paypal_subscription_id,
-      name: UPSELL_OFFERS.find((o) => o.slug === u.offer)?.name ?? u.offer,
-      kind: "upsell",
-      monthlyPrice: Number(u.monthly_amount) || 0,
-      dbStatus: u.status,
-      createdAt: u.created_at,
-      slugs: [u.offer],
-    });
-  }
-  for (const a of addons ?? []) {
-    const slugs = (a.addons ?? []) as string[];
-    rows.push({
-      id: a.paypal_subscription_id,
-      name: slugs
-        .map((s) => ADDON_OFFERS.find((o) => o.slug === s)?.name ?? s)
-        .join(" + "),
-      kind: "addon",
-      monthlyPrice: Number(a.monthly_amount) || 0,
-      dbStatus: a.status,
-      createdAt: a.created_at,
-      slugs,
-    });
-  }
+  // The main plan first (only the current one), then everything on top of it.
+  const rows = [
+    ...(subscription ? [subscription] : []),
+    ...all.filter((s) => s.kind === "upsell"),
+    ...all.filter((s) => s.kind === "addon"),
+  ];
+  // What they really pay, which can differ from today's price.
+  const priceOf = (s: Subscription) =>
+    s.amount ?? (s.kind === "plan" ? (plan?.price ?? 0) : 0);
 
   // Live details from PayPal. One failing call doesn't break the page; the
   // stored status is shown instead. Answers from the last minute are reused.
   let paypalReachable = rows.length === 0;
+  const refundsPromise = refunds
+    .listBySubscriptions(rows.map((row) => row.id))
+    .catch((error): null => {
+      console.error("Loading refunds failed:", error);
+      return null;
+    });
   const live = await Promise.all(
     rows.map(async (row) => {
+      // Other gateways' subscriptions show what we've stored.
+      if (row.provider !== "paypal") return { row, sub: null, transactions: [] };
+      const id = row.providerSubscriptionId;
       const hit = cachedSubscription<{
         sub: PayPalSubscription;
         transactions: PayPalTransaction[];
-      }>(row.id);
+      }>(id, row.updatedAt);
       if (hit) {
         paypalReachable = true;
         return { row, ...hit };
       }
       const since = new Date(Date.parse(row.createdAt) - 86_400_000);
       const [sub, tx] = await Promise.allSettled([
-        paypalGet<PayPalSubscription>(`/v1/billing/subscriptions/${row.id}`),
+        paypalGet<PayPalSubscription>(`/v1/billing/subscriptions/${id}`),
         paypalGet<{ transactions?: PayPalTransaction[] }>(
-          `/v1/billing/subscriptions/${row.id}/transactions?` +
+          `/v1/billing/subscriptions/${id}/transactions?` +
             new URLSearchParams({
               start_time: since.toISOString(),
               end_time: new Date().toISOString(),
@@ -165,7 +154,7 @@ export async function getBillingData(): Promise<BillingPageData> {
         ),
       ]);
       if (sub.status === "rejected") {
-        console.error(`PayPal subscription ${row.id}:`, sub.reason);
+        console.error(`PayPal subscription ${id}:`, sub.reason);
         return { row, sub: null, transactions: [] };
       }
       paypalReachable = true;
@@ -175,43 +164,91 @@ export async function getBillingData(): Promise<BillingPageData> {
           tx.status === "fulfilled" ? (tx.value?.transactions ?? []) : [],
       };
       // Only complete answers are kept, so a failed call is retried next time.
-      if (tx.status === "fulfilled") rememberSubscription(row.id, fetched);
+      if (tx.status === "fulfilled") {
+        rememberSubscription(id, row.updatedAt, fetched);
+      }
       return { row, ...fetched };
     }),
   );
 
-  const subscriptions: SubscriptionLine[] = live.map(({ row, sub }) => {
-    const status = sub?.status ?? row.dbStatus ?? "UNKNOWN";
+  const subscriptions: SubscriptionLine[] = live.map(({ row, sub, transactions }) => {
+    const status = sub?.status ?? displayStatus(row.status);
     const lastPaid = sub?.billing_info?.last_payment?.time ?? null;
     const next = sub?.billing_info?.next_billing_time ?? null;
+    // Without an answer from PayPal, what we last saved.
+    const failing =
+      status === "ACTIVE" || status === "SUSPENDED"
+        ? sub
+          ? paymentProblem(sub.billing_info)
+          : row.status === "past_due" && {
+              owed: 0,
+              currency: row.currency,
+              retryAt: null,
+            }
+        : null;
+    const hasTrial = !!sub?.billing_info?.cycle_executions?.some(
+      (cycle) => cycle.tenure_type === "TRIAL",
+    );
     const periodStart = lastPaid ?? sub?.start_time ?? row.createdAt;
     return {
       id: row.id,
-      name: row.name,
+      name: nameOf(row),
       kind: row.kind,
-      monthlyPrice: row.monthlyPrice,
+      monthlyPrice: priceOf(row),
       status,
-      nextBillingDate: next,
+      nextBillingDate: failing ? failing.retryAt : next,
       startedAt: sub?.start_time ?? row.createdAt,
       periodStart,
-      // Once cancelled PayPal drops the next billing date, so the paid period
-      // runs a month from the last payment.
-      paidUntil: next ?? (periodStart ? addMonth(periodStart) : null),
-      inTrial: status === "ACTIVE" && !!sub && !lastPaid,
+      // Once cancelled PayPal drops the next billing date. We keep it when they
+      // cancel with us; failing that, it's a month from the last payment.
+      // While a payment is failing, PayPal's next date isn't paid for.
+      paidUntil:
+        (failing ? null : next) ??
+        row.paidUntil ??
+        (periodStart ? addMonth(periodStart) : null),
+      problem: failing
+        ? {
+            ...failing,
+            accessUntil:
+              row.kind === "plan"
+                ? accessUntil({ ...row, status: "past_due" })
+                : null,
+          }
+        : undefined,
+      // Cancelling during the trial doesn't make it a paid period.
+      inTrial:
+        (status === "ACTIVE" || status === "CANCELLED") &&
+        hasTrial &&
+        !lastPaid &&
+        !failing,
+      lastPayment: latestPayment(toPayments(transactions))?.status,
     };
   });
 
+  const requested = await refundsPromise;
   const payments: Payment[] = live
-    .flatMap(({ row, transactions }) =>
-      transactions.map((t) => ({
-        id: t.id,
-        description: row.name,
-        status: paymentStatus(t.status),
-        date: t.time,
-        amount: Number(t.amount_with_breakdown?.gross_amount?.value) || 0,
-        currency: t.amount_with_breakdown?.gross_amount?.currency_code ?? "USD",
-      })),
-    )
+    .flatMap(({ row, transactions }) => {
+      const taken = toPayments(transactions);
+      const refundable = refundablePayment(row, taken);
+      return taken.map(({ paidAt, ...payment }): Payment => {
+        const refund = requested?.find((r) => r.paymentId === payment.id);
+        return {
+          ...payment,
+          description: nameOf(row),
+          date: paidAt,
+          status:
+            refund && payment.status !== "refunded"
+              ? refundStatus(refund)
+              : payment.status,
+          refundNote: refund?.note,
+          // Not offered if we couldn't check whether they've already asked.
+          refundableSubscriptionId:
+            requested && !refund && payment.id === refundable?.id
+              ? row.id
+              : undefined,
+        };
+      });
+    })
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
   const active = subscriptions.filter((s) => s.status === "ACTIVE");
@@ -232,7 +269,7 @@ export async function getBillingData(): Promise<BillingPageData> {
 
   // Offers the customer doesn't have yet. Either Content Creation tier counts
   // as having content creation.
-  const owned = new Set(live.flatMap((l) => l.row.slugs));
+  const owned = new Set(rows.flatMap((row) => row.items));
   const hasContent = UPSELL_OFFERS.some((o) => owned.has(o.slug));
   const offers: OfferCard[] = [
     ...(hasContent
@@ -255,7 +292,7 @@ export async function getBillingData(): Promise<BillingPageData> {
     plan: plan
       ? {
           name: plan.name,
-          price: plan.price,
+          price: subscription ? priceOf(subscription) : plan.price,
           features: plan.features.map((f) => f.text),
         }
       : null,
@@ -263,7 +300,7 @@ export async function getBillingData(): Promise<BillingPageData> {
     monthlyTotal: active.reduce((sum, s) => sum + s.monthlyPrice, 0),
     nextBillingDate: nextDates[0] ?? null,
     billing: {
-      name: name || subscription?.full_name || null,
+      name: name || subscription?.fullName || null,
       email: mainSub?.subscriber?.email_address ?? subscription?.email ?? email,
       country:
         mainSub?.subscriber?.shipping_address?.address?.country_code ??
@@ -271,7 +308,7 @@ export async function getBillingData(): Promise<BillingPageData> {
         null,
       postalCode:
         mainSub?.subscriber?.shipping_address?.address?.postal_code ??
-        subscription?.postal_code ??
+        subscription?.postalCode ??
         null,
     },
     payments,

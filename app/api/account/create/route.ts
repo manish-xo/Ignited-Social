@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { signupIdOf } from "@/lib/auth/session";
+import { billing, isRunning } from "@/lib/billing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { setupSchema } from "@/schema/setup.schema";
-import { readFlow, writeFlow } from "@/lib/flow/session";
+import { readFlow, stageIndex, writeFlow } from "@/lib/flow/session";
 
 const accountCreateSchema = setupSchema.extend({
   instagramUsername: z.string().optional(),
@@ -10,16 +12,16 @@ const accountCreateSchema = setupSchema.extend({
   addons: z.string().optional(),
 });
 
-// Older rows may have mixed-case emails, so match case-insensitively. Escape
-// the LIKE wildcards so an "_" in an email only matches a literal "_".
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
-
 /**
  * A new purchase has its own onboarding (answers are stored per signup), so a
  * reused login starts the wizard again instead of skipping to the dashboard.
  */
-const freshOnboarding = (appMetadata: Record<string, unknown> | undefined) => ({
+const freshOnboarding = (
+  appMetadata: Record<string, unknown> | undefined,
+  signupId: string,
+) => ({
   ...appMetadata,
+  signup_id: signupId,
   onboarding_completed: false,
   onboarding_completed_at: null,
 });
@@ -60,13 +62,29 @@ export const POST = async (req: NextRequest) => {
     const { password, instagramUsername, plan, addons } = parsed.data;
     const email = parsed.data.email.trim().toLowerCase();
 
-    // Only the email used at signup can get a dashboard login.
+    // Only the browser that went through checkout can make the login. Knowing a
+    // customer's email isn't enough.
+    const flow = await readFlow(req);
+    if (!flow || stageIndex(flow.stage) < stageIndex("addons_done")) {
+      return NextResponse.json(
+        {
+          message:
+            "Your checkout session has expired. Please contact support so we can finish setting up your account.",
+        },
+        { status: 401 },
+      );
+    }
+    if (email !== flow.email.toLowerCase()) {
+      return NextResponse.json(
+        { message: "Use the same email you signed up with." },
+        { status: 403 },
+      );
+    }
+
     const { data: signup, error: signupError } = await supabaseAdmin
       .from("Signup")
       .select("id, instagram_username, plan")
-      .ilike("email", escapeLike(email))
-      .order("created_at", { ascending: false })
-      .limit(1)
+      .eq("id", flow.signupId)
       .maybeSingle();
 
     if (signupError) {
@@ -85,21 +103,9 @@ export const POST = async (req: NextRequest) => {
     }
 
     // ...and only once they've actually paid for a plan.
-    const { data: subscription, error: subscriptionError } = await supabaseAdmin
-      .from("paypal_subscriptions")
-      .select("paypal_subscription_id")
-      .ilike("email", escapeLike(email))
-      .in("status", ["ACTIVE", "APPROVED"])
-      .limit(1)
-      .maybeSingle();
-
-    if (subscriptionError) {
-      console.error("Subscription lookup error:", subscriptionError);
-      return NextResponse.json(
-        { message: "Couldn't check your subscription. Please try again." },
-        { status: 500 },
-      );
-    }
+    const subscription = (await billing.listSubscriptions(signup.id)).find(
+      (s) => s.kind === "plan" && isRunning(s),
+    );
 
     if (!subscription) {
       return NextResponse.json(
@@ -108,24 +114,23 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    // What the login points at: this signup and its paid subscription.
+    // For showing only. The signup it belongs to goes in app_metadata, which
+    // the user can't change.
     const metadata = {
-      signup_id: signup.id,
       instagram_username:
         signup.instagram_username || instagramUsername || null,
-      plan: signup.plan || plan || null,
+      plan: subscription.items[0] ?? signup.plan ?? plan ?? null,
       addons: addons ? addons.split(",") : [],
-      paypal_subscription_id: subscription.paypal_subscription_id,
+      subscription_id: subscription.id,
     };
 
     // Account made (or picked up): the password form is done; onboarding
     // is behind login now.
     const finish = async (body: object, status: number) => {
-      const response = NextResponse.json(body, { status });
-      const flow = await readFlow(req);
-      return flow
-        ? writeFlow(response, { ...flow, stage: "account_created" })
-        : response;
+      return writeFlow(NextResponse.json(body, { status }), {
+        ...flow,
+        stage: "account_created",
+      });
     };
 
     const { data: created, error: createError } =
@@ -135,6 +140,7 @@ export const POST = async (req: NextRequest) => {
         // They already proved the email by signing up and paying.
         email_confirm: true,
         user_metadata: metadata,
+        app_metadata: { signup_id: signup.id },
       });
 
     if (!createError) return finish({ userId: created.user.id }, 201);
@@ -160,7 +166,9 @@ export const POST = async (req: NextRequest) => {
       );
     }
 
-    const oldSignupId = existing.user_metadata?.signup_id as string | undefined;
+    const oldSignupId =
+      signupIdOf(existing) ??
+      (existing.user_metadata?.signup_id as string | undefined);
     const { data: oldSignup } = oldSignupId
       ? await supabaseAdmin
           .from("Signup")
@@ -169,16 +177,16 @@ export const POST = async (req: NextRequest) => {
           .maybeSingle()
       : { data: null };
 
-    if (!oldSignup) {
-      // Orphaned login: its signup no longer exists, so there's nothing on it
-      // to protect. Reuse it with the new password and the new purchase.
+    if (!oldSignup && !existing.app_metadata?.role) {
+      // Orphaned login: its signup no longer exists and it's no admin, so
+      // there's nothing on it to protect. Reuse it with the new password and the new purchase.
       const { error } = await supabaseAdmin.auth.admin.updateUserById(
         existing.id,
         {
           password,
           email_confirm: true,
           user_metadata: { ...existing.user_metadata, ...metadata },
-          app_metadata: freshOnboarding(existing.app_metadata),
+          app_metadata: freshOnboarding(existing.app_metadata, signup.id),
         },
       );
       if (error) {
@@ -198,7 +206,7 @@ export const POST = async (req: NextRequest) => {
       existing.id,
       {
         user_metadata: { ...existing.user_metadata, ...metadata },
-        app_metadata: freshOnboarding(existing.app_metadata),
+        app_metadata: freshOnboarding(existing.app_metadata, signup.id),
       },
     );
     if (linkError) console.error("link purchase to login error:", linkError);

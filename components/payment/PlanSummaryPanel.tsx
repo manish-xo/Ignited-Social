@@ -9,12 +9,15 @@ interface PlanSummaryPanelProps {
   switchBasePath: "/signup" | "/payment";
   /** Carried through the plan-switcher links so /payment keeps the handle */
   username?: string;
+  /** False for someone who's had a plan before. */
+  freeTrial?: boolean;
 }
 
 export default function PlanSummaryPanel({
   plan,
   switchBasePath,
   username,
+  freeTrial = true,
 }: PlanSummaryPanelProps) {
   return (
     <div className="mx-auto mt-8 max-w-xl sm:mt-4">
@@ -78,7 +81,8 @@ export default function PlanSummaryPanel({
           )}
         </div>
         <p className="mt-1 text-xs text-white/50">
-          per month after a {TRIAL_DAYS}-day free trial · cancel anytime
+          per month{freeTrial && ` after a ${TRIAL_DAYS}-day free trial`} · cancel
+          anytime
         </p>
 
         <ul className="mt-5 space-y-3">
@@ -139,9 +143,9 @@ export default function PlanSummaryPanel({
             Our money-back promise
           </p>
           <p className="mt-0.5 text-xs text-white/50">
-            Cancel anytime and we&apos;ll refund your most recent payment.
-            Automatically, whether it&apos;s your first paid month or any month
-            after.
+            Cancel anytime and ask for your most recent payment back, whether
+            it&apos;s your first paid month or any month after. Our team reviews
+            every request.
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatMoney } from "../../lib/format";
+import type { SubscriptionLine } from "../../lib/types";
 
 const DAY = 86_400_000;
 
@@ -9,6 +10,10 @@ const short = (iso: string) =>
     day: "numeric",
     timeZone: "UTC",
   });
+
+/** Whole days between the two dates shown, whatever the time of day. */
+const daysBetween = (from: number, to: number) =>
+  Math.max(0, Math.floor(to / DAY) - Math.floor(from / DAY));
 
 /**
  * One line from the start of the paid period to the day it ends, with today
@@ -22,6 +27,7 @@ export default function PaidPeriod({
   end,
   cancelled,
   inTrial,
+  lastPayment,
   nextCharge,
   now,
   variant = "default",
@@ -31,6 +37,8 @@ export default function PaidPeriod({
   end: string;
   cancelled: boolean;
   inTrial: boolean;
+  /** What became of the payment for this period. */
+  lastPayment?: SubscriptionLine["lastPayment"];
   /** Shown under the end date while active; leave out to hide the amount. */
   nextCharge?: number;
   /** "Today" in ms, from the page data. */
@@ -42,11 +50,25 @@ export default function PaidPeriod({
   const to = Date.parse(end);
   const span = Math.max(1, to - from);
   const done = Math.min(1, Math.max(0, (now - from) / span));
-  const daysLeft = Math.max(0, Math.ceil((to - now) / DAY));
+  const daysLeft = daysBetween(now, to);
 
-  const label = inTrial ? "Free trial" : "Paid period";
-  const left = `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`;
-  const startNote = inTrial ? "Trial started" : "Paid";
+  const unpaid = lastPayment === "pending" || lastPayment === "failed";
+  const label = inTrial
+    ? "Free trial"
+    : unpaid
+      ? "Current period"
+      : "Paid period";
+  const left =
+    daysLeft === 0 && now < to
+      ? "Last day"
+      : `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`;
+  const startNote = inTrial
+    ? "Trial started"
+    : lastPayment === "pending"
+      ? "Payment under review"
+      : lastPayment === "failed"
+        ? "Payment failed"
+        : "Paid";
   const endNote = cancelled
     ? inTrial
       ? "Access ends, never charged"
@@ -110,10 +132,7 @@ export default function PaidPeriod({
     <div className={className}>
       <div className="flex items-baseline justify-between text-[11px] text-muted">
         <span>{label}</span>
-        <span>
-          <span className="font-mono tabular-nums">{daysLeft}</span>{" "}
-          {daysLeft === 1 ? "day" : "days"} left
-        </span>
+        <span className="tabular-nums">{left}</span>
       </div>
 
       <div className="relative mt-2.5 h-1.5 rounded-full bg-subtle-bg">

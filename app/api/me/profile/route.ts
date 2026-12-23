@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { signupIdOf } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { readFlow } from "@/lib/flow/session";
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   // browser. So the checkout pass comes first until the account is created.
   const flow = await readFlow(req);
   const midCheckout = !!flow && flow.stage !== "account_created";
-  const userSignupId = user?.user_metadata?.signup_id as string | undefined;
+  const userSignupId = user && signupIdOf(user);
   const signupId = midCheckout
     ? flow.signupId
     : (userSignupId ?? flow?.signupId);

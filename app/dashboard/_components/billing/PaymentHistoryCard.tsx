@@ -1,12 +1,17 @@
+import { Fragment } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate, formatMoney } from "../../lib/format";
 import type { Payment } from "../../lib/types";
 import { StatusChip } from "../ui";
+import RequestRefund from "./RequestRefund";
 
 const th = "pb-2.5 pr-3 text-left text-[12.5px] font-medium text-muted";
 const td =
   "border-b border-hairline py-4 pr-3 sm:py-[15px] max-sm:border-0 max-sm:p-0";
+
+const hasRefundRow = (p: Payment) =>
+  p.status === "pending" || !!(p.refundableSubscriptionId || p.refundNote);
 
 export default function PaymentHistoryCard({
   payments,
@@ -73,40 +78,64 @@ export default function PaymentHistoryCard({
                 when and its status. */}
             <tbody>
               {payments.map((p) => (
-                <tr
-                  key={p.id}
-                  className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:border-b max-sm:border-hairline max-sm:py-3.5 max-sm:last:border-0 sm:[&:last-child>td]:border-0"
-                >
-                  <td
-                    className={cn(td, "font-semibold text-ink max-sm:truncate")}
-                  >
-                    {p.description}
-                  </td>
-                  <td
+                <Fragment key={p.id}>
+                  <tr
                     className={cn(
-                      td,
-                      "text-secondary max-sm:row-start-2 max-sm:text-[13px]",
+                      "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:border-b max-sm:border-hairline max-sm:py-3.5 max-sm:last:border-0 sm:[&:last-child>td]:border-0",
+                      // The line goes under its refund row instead.
+                      hasRefundRow(p) &&
+                        "max-sm:border-0 max-sm:pb-1 sm:[&>td]:border-0 sm:[&>td]:pb-1",
                     )}
                   >
-                    {formatDate(p.date)}
-                  </td>
-                  <td
-                    className={cn(
-                      td,
-                      "max-sm:col-start-2 max-sm:row-start-2 max-sm:text-right",
-                    )}
-                  >
-                    <StatusChip status={p.status} className="text-[12px]" />
-                  </td>
-                  <td
-                    className={cn(
-                      td,
-                      "pr-0 text-right font-semibold tabular-nums text-ink max-sm:col-start-2 max-sm:row-start-1",
-                    )}
-                  >
-                    {formatMoney(p.amount, p.currency)}
-                  </td>
-                </tr>
+                    <td
+                      className={cn(td, "font-semibold text-ink max-sm:truncate")}
+                    >
+                      {p.description}
+                    </td>
+                    <td
+                      className={cn(
+                        td,
+                        "text-secondary max-sm:row-start-2 max-sm:text-[13px]",
+                      )}
+                    >
+                      {formatDate(p.date)}
+                    </td>
+                    <td
+                      className={cn(
+                        td,
+                        "max-sm:col-start-2 max-sm:row-start-2 max-sm:text-right",
+                      )}
+                    >
+                      <StatusChip status={p.status} className="text-[12px]" />
+                    </td>
+                    <td
+                      className={cn(
+                        td,
+                        "pr-0 text-right font-semibold tabular-nums text-ink max-sm:col-start-2 max-sm:row-start-1",
+                      )}
+                    >
+                      {formatMoney(p.amount, p.currency)}
+                    </td>
+                  </tr>
+                  {hasRefundRow(p) && (
+                    <tr className="border-b border-hairline last:border-0 max-sm:block">
+                      <td
+                        colSpan={4}
+                        className="pb-4 text-[13px] text-secondary max-sm:block"
+                      >
+                        {p.status === "pending" ? (
+                          "A refund will be available once the payment is confirmed."
+                        ) : p.refundableSubscriptionId ? (
+                          <RequestRefund
+                            subscriptionId={p.refundableSubscriptionId}
+                          />
+                        ) : (
+                          <>Our answer on your refund: {p.refundNote}</>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

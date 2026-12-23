@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
+import { signupIdOf } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { captureSnapshot } from "@/lib/instagram/growth";
 import { normalizeUsername } from "@/service/utils";
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
 
   // Same username source as the dashboard: the Signup row, then metadata.
   const signupIds = users
-    .map((u) => u.user_metadata?.signup_id as string | undefined)
+    .map(signupIdOf)
     .filter((id): id is string => !!id);
   const { data: signups, error: signupError } = signupIds.length
     ? await supabaseAdmin
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest) {
     .map((u) => ({
       userId: u.id,
       username:
-        usernameBySignup.get(String(u.user_metadata?.signup_id)) ??
+        usernameBySignup.get(String(signupIdOf(u))) ??
         (u.user_metadata?.instagram_username as string | undefined),
     }))
     .filter(

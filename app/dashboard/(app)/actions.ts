@@ -9,7 +9,8 @@ export async function rateManager(rating: number) {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     return { ok: false as const };
   }
-  const { user } = await getDashboardUser();
+  const { user, hasAccess } = await getDashboardUser();
+  if (!hasAccess) return { ok: false as const };
 
   const { error } = await supabaseAdmin.from("manager_ratings").upsert({
     user_id: user.id,
@@ -31,7 +32,8 @@ export async function updateAnswers(patch: Record<string, unknown>) {
     console.error("Edited answers rejected:", parsed.error.issues);
     return { ok: false as const };
   }
-  const { user, signupId } = await getDashboardUser();
+  const { user, signupId, hasAccess } = await getDashboardUser();
+  if (!hasAccess) return { ok: false as const };
 
   // Read first, so the answers that weren't edited are kept as they are.
   const { data: saved, error: readError } = await supabaseAdmin

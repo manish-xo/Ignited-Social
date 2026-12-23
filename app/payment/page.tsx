@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 import { ArrowLeft, Lock, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { billing } from "@/lib/billing";
 import { getPlan, TRIAL_DAYS } from "@/lib/plans";
 import PlanSummaryPanel from "@/components/payment/PlanSummaryPanel";
 import PaymentForm from "./PaymentForm";
-import { getPaypalPlanId } from "@/lib/paypal/plans";
 import { FLOW_COOKIE, readFlowToken } from "@/lib/flow/session";
 import Logo from "@/components/Logo/Logo";
 
@@ -22,10 +22,19 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
   const username = flow?.username || params.username || "";
   const email = flow?.email ?? "";
 
-  // PayPal starts the plan with a free trial, so the first charge is
-  // TRIAL_DAYS from today, not a month.
+  // The free trial is once per customer. Someone coming back pays today.
+  const freeTrial =
+    !flow ||
+    (await billing.canHaveFreeTrial({
+      signupId: flow.signupId,
+      email: flow.email,
+      instagramUsername: flow.username,
+    }));
+
+  // The next charge after today: when the trial ends, or in a month.
   const firstCharge = new Date();
-  firstCharge.setDate(firstCharge.getDate() + TRIAL_DAYS);
+  if (freeTrial) firstCharge.setDate(firstCharge.getDate() + TRIAL_DAYS);
+  else firstCharge.setMonth(firstCharge.getMonth() + 1);
   const firstChargeLabel = firstCharge.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
@@ -48,6 +57,7 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
           plan={plan}
           switchBasePath="/payment"
           username={username || undefined}
+          freeTrial={freeTrial}
         />
       </div>
 
@@ -66,7 +76,7 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
             Payment
           </p>
           <h1 className="mt-3 text-4xl font-[700] tracking-tighter text-ink sm:text-4xl">
-            Start your free trial
+            {freeTrial ? "Start your free trial" : "Restart your plan"}
           </h1>
           <p className="mt-3 text-md text-secondary">
             {username ? (
@@ -75,7 +85,9 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
                 .{" "}
               </>
             ) : null}
-            Nothing is charged today.
+            {freeTrial
+              ? "Nothing is charged today."
+              : "You've already had your free trial, so your first month is charged today."}
           </p>
 
           <PaymentForm
@@ -84,10 +96,9 @@ export default async function PaymentPage({ searchParams }: PaymentPageProps) {
             price={plan.price}
             username={username}
             signupEmail={email}
-            trialDays={TRIAL_DAYS}
+            freeTrial={freeTrial}
             firstChargeLabel={firstChargeLabel}
             cancelByLabel={cancelByLabel}
-            paypalPlanId={getPaypalPlanId(plan.slug as "grow" | "scale")}
           />
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted">

@@ -23,8 +23,8 @@ const RiskFree = () => {
 
         <div className="subHeading">
           <p className="mx-auto mt-5 max-w-xs text-center text-sm leading-6 font-[300] tracking-wide text-action-on-dark sm:max-w-2xl sm:text-lg md:text-xl lg:text-[1.12rem]">
-            No questions, no chasing, no “let me check with my manager.” One
-            click and it’s done.
+            Cancel in one click, tell us why, and our team reviews your refund
+            request.
           </p>
         </div>
 

@@ -203,6 +203,8 @@ import { ArrowRight } from "lucide-react";
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 import { useAppDispatch, useAppSelector } from "@/libs/store";
 import { setAddons } from "@/libs/dataslice";
+import ConfirmAgain from "@/components/payment/ConfirmAgain";
+import { useSubscriptionCheckout } from "@/hook/useSubscriptionCheckout";
 
 interface AddonView {
   slug: "targeted-comments" | "dm-new-followers";
@@ -210,13 +212,10 @@ interface AddonView {
   monthlyPrice: number;
   description: string;
   recommended: boolean;
-  paypalPlanId: string;
 }
 
 interface AddonSelectorProps {
   offers: AddonView[];
-  /** PayPal plan used when every add-on is selected (one checkout, not two) */
-  bundlePlanId: string;
   customerId: string;
   plan: string;
   username: string;
@@ -224,7 +223,6 @@ interface AddonSelectorProps {
 
 export default function AddonSelector({
   offers,
-  bundlePlanId,
   customerId,
   plan,
   username: usernameFromUrl,
@@ -238,8 +236,6 @@ export default function AddonSelector({
   const email = payment?.email || signup?.email;
   // Back to multi-select — any number of add-ons can be active at once.
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const selectedOffers = offers.filter((o) => selected.has(o.slug));
   const total = selectedOffers.reduce((sum, o) => sum + o.monthlyPrice, 0);
@@ -254,19 +250,29 @@ export default function AddonSelector({
     });
   };
 
-  // One PayPal subscription covers one plan: a single add-on uses its own
-  // plan, both together use the bundle plan.
-  const planId =
-    selectedOffers.length === 0
-      ? null
-      : selectedOffers.length === offers.length
-        ? bundlePlanId
-        : selectedOffers[0].paypalPlanId;
-
   // PayPalButtons can hold on to the callbacks from its first render, so read
   // the current selection through a ref.
-  const selectionRef = useRef({ selectedOffers, planId, total });
-  selectionRef.current = { selectedOffers, planId, total };
+  const selectionRef = useRef({ selectedOffers, total });
+  selectionRef.current = { selectedOffers, total };
+
+  // Saved in the database by the API; keep a copy in Redux too.
+  const checkout = useSubscriptionCheckout((subscriptionId) => {
+    const { selectedOffers, total } = selectionRef.current;
+    dispatch(
+      setAddons({
+        addonSubscriptionId: subscriptionId,
+        parentSubscriptionId: customerId,
+        addons: selectedOffers.map((o) => o.slug),
+        addonNames: selectedOffers.map((o) => o.name),
+        monthlyAmount: total,
+        username,
+        email: email ?? "",
+        paymentMethod: "paypal",
+        status: "active",
+      }),
+    );
+  });
+  const { submitting, setSubmitting, error, setError } = checkout;
 
   // With or without add-ons, the next step is the "Setup complete" page.
   const goToComplete = (addedSlugs: string[]) => {
@@ -389,85 +395,41 @@ export default function AddonSelector({
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
             Secure checkout via PayPal
           </p>
-          <div className={submitting ? "pointer-events-none opacity-40" : ""}>
-            <PayPalScriptProvider
-              options={{
-                clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
-                vault: true,
-                intent: "subscription",
-              }}
-            >
-              <PayPalButtons
-                style={{
-                  layout: "vertical",
-                  shape: "pill",
-                  label: "subscribe",
+          {checkout.retry ? (
+            <ConfirmAgain onRetry={checkout.retry} disabled={submitting} />
+          ) : (
+            <div className={submitting ? "pointer-events-none opacity-40" : ""}>
+              <PayPalScriptProvider
+                options={{
+                  clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID as string,
+                  vault: true,
+                  intent: "subscription",
                 }}
-                createSubscription={(_data, actions) => {
-                  const { planId } = selectionRef.current;
-                  if (!planId) {
-                    return Promise.reject(new Error("No add-ons selected"));
-                  }
-                  return actions.subscription.create({ plan_id: planId });
-                }}
-                onApprove={async (data) => {
-                  const { selectedOffers, total } = selectionRef.current;
-                  if (selectedOffers.length === 0) return;
-                  const slugs = selectedOffers.map((o) => o.slug);
-                  setSubmitting(true);
-                  setError(null);
-                  try {
-                    const { data: res } = await axios.post(
-                      "/api/addons/create-subscription",
-                      {
-                        subscriptionID: data.subscriptionID,
-                        addonSlugs: slugs,
-                        parentSubscriptionId: customerId || undefined,
-                        email: email || undefined,
-                        instagramUsername: username,
-                      },
+              >
+                <PayPalButtons
+                  style={{
+                    layout: "vertical",
+                    shape: "pill",
+                    label: "subscribe",
+                  }}
+                  createSubscription={() => {
+                    const items = selectionRef.current.selectedOffers.map(
+                      (o) => o.slug,
                     );
-
-                    // Saved to Supabase by the API — keep a copy in Redux too.
-                    dispatch(
-                      setAddons({
-                        addonSubscriptionId: res.addonSubscriptionId,
-                        parentSubscriptionId: customerId,
-                        addons: slugs,
-                        addonNames: selectedOffers.map((o) => o.name),
-                        monthlyAmount: total,
-                        username,
-                        email: email ?? "",
-                        paymentMethod: "paypal",
-                        status: "active",
-                      }),
-                    );
-
-                    goToComplete(slugs);
-                  } catch (err: any) {
-                    console.error(
-                      "addons create-subscription failed:",
-                      err.response?.data ?? err,
-                    );
-                    setError(
-                      err.response?.data?.message ??
-                        "Something went wrong confirming your add-ons.",
-                    );
-                    setSubmitting(false);
-                  }
-                }}
-                onError={(err) => {
-                  console.error("PayPal SDK error (add-ons):", err, {
-                    planId: selectionRef.current.planId,
-                  });
-                  setError("PayPal couldn't complete that. Please try again.");
-                }}
-                onCancel={(data) => {
-                  console.warn("PayPal add-ons checkout cancelled:", data);
-                }}
-              />
-            </PayPalScriptProvider>
-          </div>
+                    return items.length
+                      ? checkout.start({ kind: "addon", items })
+                      : Promise.reject(new Error("No add-ons selected"));
+                  }}
+                  onApprove={async (data) => {
+                    if (data.subscriptionID) {
+                      await checkout.approve(data.subscriptionID);
+                    }
+                  }}
+                  onError={checkout.fail}
+                />
+              </PayPalScriptProvider>
+            </div>
+          )}
         </div>
       )}
 

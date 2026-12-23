@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { billing } from "@/lib/billing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { stageUrl, writeFlow, type FlowState } from "@/lib/flow/session";
 
@@ -19,46 +20,6 @@ const schema = z.object({
 
 // Escape LIKE wildcards so "_" in a handle/email only matches a literal "_".
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
-
-/** Marker in the set returned below: the email itself has a paid plan. */
-const EMAIL_PAID = "__email__";
-
-/**
- * Which of these signups have a paid (active / approved) PayPal plan, plus
- * EMAIL_PAID if the email has one under any signup. null if the check failed.
- */
-async function paidSignupIds(
-  signupIds: string[],
-  email: string,
-): Promise<Set<string> | null> {
-  const paid = ["ACTIVE", "APPROVED"];
-  const [bySignup, byEmail] = await Promise.all([
-    signupIds.length
-      ? supabaseAdmin
-          .from("paypal_subscriptions")
-          .select("signup_id")
-          .in("signup_id", signupIds)
-          .in("status", paid)
-      : Promise.resolve({ data: [], error: null }),
-    supabaseAdmin
-      .from("paypal_subscriptions")
-      .select("id")
-      .ilike("email", escapeLike(email))
-      .in("status", paid)
-      .limit(1),
-  ]);
-  if (bySignup.error || byEmail.error) {
-    console.error("signup paid check error:", bySignup.error ?? byEmail.error);
-    return null;
-  }
-  const ids = new Set<string>(
-    (bySignup.data as { signup_id: string | null }[])
-      .map((r) => r.signup_id)
-      .filter((id): id is string => !!id),
-  );
-  if (byEmail.data.length) ids.add(EMAIL_PAID);
-  return ids;
-}
 
 export const POST = async (req: NextRequest) => {
   const parsed = schema.safeParse(await req.json().catch(() => null));
@@ -98,20 +59,14 @@ export const POST = async (req: NextRequest) => {
 
     // Only a signup that went on to pay counts as "already registered".
     // Someone who signed up and left before paying can simply carry on.
-    const earlier = [...byEmail.data, ...byUsername.data];
-    const paidIds = await paidSignupIds(
-      earlier.map((s) => s.id),
+    const plans = await billing.listRunningPlans({
+      signupIds: [...byEmail.data, ...byUsername.data].map((s) => s.id),
       email,
-    );
-    if (paidIds === null) {
-      return NextResponse.json(
-        { message: "Couldn't check your details. Please try again." },
-        { status: 503 },
-      );
-    }
-
+    });
+    const paidIds = new Set(plans.map((p) => p.signupId));
     const emailPaid =
-      paidIds.has(EMAIL_PAID) || byEmail.data.some((s) => paidIds.has(s.id));
+      plans.some((p) => p.email === email) ||
+      byEmail.data.some((s) => paidIds.has(s.id));
     const usernamePaid = byUsername.data.some((s) => paidIds.has(s.id));
     if (emailPaid || usernamePaid) {
       const what =

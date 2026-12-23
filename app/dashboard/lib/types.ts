@@ -78,17 +78,40 @@ export interface SubscriptionLine {
   periodStart: string | null; // ISO
   /** End of that paid period: the next charge, or when access ends once cancelled. */
   paidUntil: string | null; // ISO
-  /** Active but nothing charged yet, i.e. still in the free trial. */
+  /** Set while a payment has failed and hasn't been made up for. */
+  problem?: {
+    /** What we can charge now; 0 while PayPal is still retrying by itself. */
+    owed: number;
+    currency: string;
+    retryAt: string | null; // ISO
+    /** When the dashboard closes if it stays unpaid. Main plan only. */
+    accessUntil: string | null; // ISO
+  };
+  /** Nothing charged yet, i.e. the free trial, also once it's cancelled. */
   inTrial: boolean;
+  /** What became of the newest payment, if there is one. */
+  lastPayment?: "paid" | "pending" | "failed" | "refunded";
 }
 
 export interface Payment {
   id: string;
   description: string;
-  status: "paid" | "failed" | "pending" | "refunded";
+  status:
+    | "paid"
+    | "failed"
+    | "pending" // PayPal is still reviewing it
+    | "refunded"
+    // What's happening with the refund they asked for.
+    | "requested"
+    | "processing"
+    | "rejected";
   date: string; // ISO
   amount: number;
   currency: string;
+  /** Set if they can ask for this payment back. */
+  refundableSubscriptionId?: string;
+  /** Our answer to their refund request. */
+  refundNote?: string | null;
 }
 
 export interface BillingDetails {

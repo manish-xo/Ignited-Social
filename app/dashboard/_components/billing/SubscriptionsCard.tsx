@@ -28,7 +28,7 @@ function SubscriptionTile({
       ? s.paidUntil
       : null;
   const when =
-    s.nextBillingDate && s.status === "ACTIVE"
+    s.nextBillingDate && s.status === "ACTIVE" && !s.problem
       ? `Renews ${formatDate(s.nextBillingDate)}`
       : endsOn
         ? `Ends ${formatDate(endsOn)}`
@@ -54,7 +54,10 @@ function SubscriptionTile({
           </span>
         </p>
         <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <StatusChip status={s.status} className="px-2.5 text-[12.5px]" />
+          <StatusChip
+            status={s.problem ? "PAYMENT_FAILED" : s.status}
+            className="px-2.5 text-[12.5px]"
+          />
           {when && <span className="text-[12.5px] text-secondary">{when}</span>}
         </div>
       </div>

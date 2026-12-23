@@ -86,7 +86,7 @@ export default function PlanHero({
           </div>
           {main && (
             <StatusChip
-              status={main.status}
+              status={main.problem ? "PAYMENT_FAILED" : main.status}
               className={cn(
                 "px-3 text-[12.5px]",
                 main.status === "ACTIVE" && "bg-white",
@@ -104,7 +104,9 @@ export default function PlanHero({
               </span>{" "}
               {stillRunning
                 ? `Your Brand Manager keeps working on your account until ${formatDate(main?.paidUntil)}.`
-                : "Restart any time to pick up where you left off."}
+                : main?.lastPayment === "pending"
+                  ? "Your payment is still under review, so your access has ended. If it goes through, our team will review it for a refund."
+                  : "Your access has ended, so only Billing is open. Restart any time to pick up where you left off."}
             </p>
           </div>
         )}
@@ -117,7 +119,15 @@ export default function PlanHero({
             </span>
           </p>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
-            <Fact label={cancelled ? "Access until" : "Next payment"}>
+            <Fact
+              label={
+                cancelled
+                  ? "Access until"
+                  : main?.problem
+                    ? "Next try"
+                    : "Next payment"
+              }
+            >
               {formatDate(cancelled ? main?.paidUntil : nextBillingDate) ?? "—"}
             </Fact>
             <Fact label="All subscriptions">
@@ -133,6 +143,7 @@ export default function PlanHero({
 
         {main?.periodStart &&
           main.paidUntil &&
+          !main.problem &&
           (cancelled ? stillRunning : true) && (
             <PaidPeriod
               variant="hero"
@@ -140,6 +151,7 @@ export default function PlanHero({
               end={main.paidUntil}
               cancelled={cancelled}
               inTrial={main.inTrial}
+              lastPayment={main.lastPayment}
               nextCharge={monthlyTotal}
               now={asOf}
               className="mt-6"

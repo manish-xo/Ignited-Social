@@ -178,9 +178,9 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
                 Our money-back promise
               </p>
               <p className="mt-0.5 text-xs text-white/50">
-                Cancel anytime and we&apos;ll refund your most recent payment.
-                Automatically, whether it&apos;s your first paid month or any
-                month after.
+                Cancel anytime and ask for your most recent payment back,
+                whether it&apos;s your first paid month or any month after. Our
+                team reviews every request.
               </p>
             </div>
           </div>

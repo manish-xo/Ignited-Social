@@ -91,6 +91,27 @@ const START: BillingPageData = {
   asOf: TODAY,
 };
 
+/** The same customer after PayPal gave up on this month's plan payment. */
+const PAYMENT_FAILED: BillingPageData = {
+  ...START,
+  nextBillingDate: null,
+  subscriptions: START.subscriptions.map((s) =>
+    s.kind === "plan"
+      ? {
+          ...s,
+          status: "SUSPENDED",
+          nextBillingDate: null,
+          problem: {
+            owed: s.monthlyPrice,
+            currency: "USD",
+            retryAt: null,
+            accessUntil: "2026-12-01T09:00:00Z",
+          },
+        }
+      : s,
+  ),
+};
+
 /** The real dashboard Billing components with a fake customer, no PayPal. */
 export default function BillingPaperPreview() {
   const [data, setData] = useState(START);
@@ -109,6 +130,13 @@ export default function BillingPaperPreview() {
       return {
         ...d,
         subscriptions,
+        // Once cancelled, its last payment can be asked back.
+        payments: d.payments.map((p) => ({
+          ...p,
+          refundableSubscriptionId: subscriptions.find(
+            (s) => s.name === p.description && s.status === "CANCELLED",
+          )?.id,
+        })),
         monthlyTotal: active.reduce((sum, s) => sum + s.monthlyPrice, 0),
         nextBillingDate: active.length ? PAID_UNTIL : null,
       };
@@ -121,6 +149,13 @@ export default function BillingPaperPreview() {
           <span className="font-semibold text-action">Preview</span> · the real
           dashboard Billing page with a fake customer. Nothing reaches PayPal.
         </p>
+        <button
+          type="button"
+          onClick={() => setData(PAYMENT_FAILED)}
+          className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold hover:bg-subtle-bg sm:ml-auto"
+        >
+          Failed payment
+        </button>
         <button
           type="button"
           onClick={() => setData(START)}

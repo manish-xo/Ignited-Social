@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { signupIdOf } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { encryptSecret } from "@/lib/crypto/credentials";
 
@@ -58,7 +59,17 @@ export const POST = async (req: NextRequest) => {
   const answers = { ...body };
   for (const key of SECRET_KEYS) delete answers[key];
 
-  const signupId = (user.user_metadata?.signup_id as string) ?? null;
+  // Both tables keep one row per signup, so without one there is nothing to
+  // match on and every retry would add another row.
+  const signupId = signupIdOf(user);
+  if (!signupId) {
+    console.error("onboarding/complete: login has no signup:", user.id);
+    return NextResponse.json(
+      { message: "We couldn't find your account. Please contact support." },
+      { status: 409 },
+    );
+  }
+
   const now = new Date().toISOString();
 
   const { error: answersError } = await supabaseAdmin
@@ -71,7 +82,7 @@ export const POST = async (req: NextRequest) => {
         completed_at: now,
         updated_at: now,
       },
-      { onConflict: "user_id" },
+      { onConflict: "signup_id" },
     );
 
   if (answersError) {
@@ -88,6 +99,7 @@ export const POST = async (req: NextRequest) => {
       .upsert(
         {
           user_id: user.id,
+          signup_id: signupId,
           instagram_username:
             (user.user_metadata?.instagram_username as string) ?? null,
           password_encrypted: encryptSecret(password),
@@ -97,7 +109,7 @@ export const POST = async (req: NextRequest) => {
             : null,
           updated_at: now,
         },
-        { onConflict: "user_id" },
+        { onConflict: "signup_id" },
       );
 
     if (credentialsError) {

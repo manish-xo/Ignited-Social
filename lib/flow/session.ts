@@ -10,7 +10,11 @@ import type { NextRequest, NextResponse } from "next/server";
 import { UPSELL_AND_ADDONS_ENABLED } from "./config";
 
 export const FLOW_COOKIE = "sts_flow";
-const MAX_AGE_SECONDS = 60 * 60 * 24; // finish the funnel within a day
+const DAY_SECONDS = 60 * 60 * 24;
+// A day to finish paying. After that, a month to come back and create the
+// login, since this cookie is the only thing that lets them.
+const maxAge = (stage: FlowStage) =>
+  stage === "signed_up" ? DAY_SECONDS : DAY_SECONDS * 30;
 
 export const FLOW_STAGES = [
   "signed_up", // → /payment
@@ -28,7 +32,9 @@ export interface FlowState {
   email: string;
   username: string;
   plan: string;
-  subscriptionId?: string; // main PayPal subscription
+  subscriptionId?: string; // main subscription, as the gateway knows it
+  /** The checkout started in this browser, so it can pick it up again. */
+  checkout?: { provider: string; id: string };
   addons?: string[];
 }
 
@@ -102,7 +108,7 @@ async function sign(state: FlowState): Promise<string> {
     encoder.encode(
       JSON.stringify({
         ...state,
-        exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS,
+        exp: Math.floor(Date.now() / 1000) + maxAge(state.stage),
       }),
     ),
   );
@@ -162,7 +168,7 @@ export async function writeFlow(res: NextResponse, state: FlowState) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE_SECONDS,
+    maxAge: maxAge(state.stage),
   });
   return res;
 }
