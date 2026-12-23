@@ -201,3 +201,12 @@ test("takes nothing if nothing is owed", async () => {
     assert.equal(calls.length, 1);
   }
 });
+
+test("a plan change returns PayPal's approval page", async () => {
+  const input = { id: "I-1", product: { kind: "plan" as const, items: ["grow"] }, freeTrial: false, returnUrl: "https://example.com/r", cancelUrl: "https://example.com/c" };
+  const { gateway, calls } = gatewayAnswering({ links: [{ rel: "self", href: "x" }, { rel: "approve", href: "https://paypal.example/ok" }] }, { links: [] });
+  assert.equal(await gateway.changeProduct(input), "https://paypal.example/ok");
+  assert.equal(calls[0].path, "/v1/billing/subscriptions/I-1/revise");
+  assert.equal(JSON.parse(calls[0].init?.body as string).plan_id, "P-GROW-NOW");
+  await assert.rejects(gateway.changeProduct(input), /no approval link/);
+});

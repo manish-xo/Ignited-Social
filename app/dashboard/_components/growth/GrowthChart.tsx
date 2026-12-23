@@ -164,7 +164,7 @@ export default function GrowthChart({
     <section className="dash-card p-4 sm:p-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold leading-tight tracking-[-0.028em] text-ink">
+          <h2 className="text-[28px] font-bold leading-tight tracking-[-0.04em] text-ink">
             Follower chart
           </h2>
           <UpdatedAt iso={updatedAt} />
@@ -188,7 +188,7 @@ export default function GrowthChart({
       {view ? (
         <>
           <div className="mb-1.5 mt-[18px]">
-            <p className="text-sm font-semibold tracking-[-0.028em] text-ink">
+            <p className="text-lg font-semibold tracking-[-0.03em] text-ink">
               {followers ? "Followers" : "Average new followers per day"}
             </p>
             <p className="mb-3 mt-1 text-5xl leading-[1.05] tracking-[-0.04em] text-ink lg:text-[64px]">

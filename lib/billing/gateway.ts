@@ -64,6 +64,17 @@ export interface PaymentGateway {
   readonly provider: string;
   /** Charges nothing until the customer approves it. */
   createSubscription(input: CreateSubscriptionInput): Promise<GatewaySubscription>;
+  /**
+   * Asks to move an active subscription to another product. Returns the page
+   * where the customer approves the new price; nothing changes until they do.
+   */
+  changeProduct(input: {
+    id: string;
+    product: Product;
+    freeTrial: boolean;
+    returnUrl: string;
+    cancelUrl: string;
+  }): Promise<string>;
   /** Null if the gateway has no such subscription. */
   getSubscription(id: string): Promise<GatewaySubscription | null>;
   /** Stops future payments. Already cancelled counts as done. */

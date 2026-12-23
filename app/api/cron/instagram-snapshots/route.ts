@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { signupIdOf } from "@/lib/auth/session";
+import { signupsWithPlan } from "@/lib/accounts";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { captureSnapshot } from "@/lib/instagram/growth";
 import { normalizeUsername } from "@/service/utils";
 
 // Called once a day by Vercel Cron (vercel.json). Takes a follower /
-// following / posts snapshot of every customer's Instagram account, which
+// following / posts snapshot of every customer's Instagram accounts, which
 // builds the history behind total growth and the dashboard chart.
 export const maxDuration = 300;
 
@@ -39,6 +40,7 @@ export async function GET(req: NextRequest) {
   const users = await listAllUsers();
 
   // Same username source as the dashboard: the Signup row, then metadata.
+  // Each login's first account...
   const signupIds = users
     .map(signupIdOf)
     .filter((id): id is string => !!id);
@@ -56,26 +58,57 @@ export async function GET(req: NextRequest) {
     (signups ?? []).map((s) => [String(s.id), s.instagram_username as string]),
   );
 
+  // ...and the ones added from the dashboard (none before the migration).
+  const { data: added, error: addedError } = await supabaseAdmin
+    .from("Signup")
+    .select("id, user_id, instagram_username")
+    .not("user_id", "is", null);
+  if (addedError) {
+    console.error("Cron: reading added accounts failed:", addedError.message);
+  }
+  // Not the ones whose checkout was never finished.
+  const paid = await signupsWithPlan((added ?? []).map((s) => s.id as string));
+
   const { data: recent } = await supabaseAdmin
     .from("instagram_snapshots")
-    .select("user_id")
+    .select("user_id, username")
     .gte(
       "captured_at",
       new Date(Date.now() - SKIP_IF_NEWER_THAN_MS).toISOString(),
     );
-  const fresh = new Set((recent ?? []).map((r) => r.user_id as string));
+  const key = (userId: string, username: string) =>
+    `${userId}:${normalizeUsername(username)}`;
+  const fresh = new Set(
+    (recent ?? []).map((r) => key(r.user_id as string, r.username as string)),
+  );
 
-  const jobs = users
-    .map((u) => ({
+  const userIds = new Set(users.map((u) => u.id));
+  const candidates = [
+    ...users.map((u) => ({
       userId: u.id,
       username:
         usernameBySignup.get(String(signupIdOf(u))) ??
         (u.user_metadata?.instagram_username as string | undefined),
-    }))
-    .filter(
-      (j): j is { userId: string; username: string } =>
-        !!j.username && !!normalizeUsername(j.username) && !fresh.has(j.userId),
-    );
+    })),
+    ...(added ?? [])
+      .filter((s) => paid.has(s.id as string) && userIds.has(s.user_id as string))
+      .map((s) => ({
+        userId: s.user_id as string,
+        username: (s.instagram_username as string | null) ?? undefined,
+      })),
+  ];
+
+  // One job per login + handle, skipping any snapshotted recently.
+  const seen = new Set<string>();
+  const jobs = candidates.filter(
+    (j): j is { userId: string; username: string } => {
+      if (!j.username || !normalizeUsername(j.username)) return false;
+      const k = key(j.userId, j.username);
+      if (seen.has(k) || fresh.has(k)) return false;
+      seen.add(k);
+      return true;
+    },
+  );
 
   let captured = 0;
   const failed: string[] = [];

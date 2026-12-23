@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { DashboardShellData } from "../../lib/types";
 import { NAV_ITEMS, activeNav } from "./nav";
 import { useSignOut } from "./useSignOut";
+import AccountMenu from "./AccountMenu";
 
 const itemClass =
   "group relative z-10 grid size-11 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2";
@@ -100,15 +101,28 @@ export default function Sidebar({ shell }: { shell: DashboardShellData }) {
           )}
           <Tooltip>Log out</Tooltip>
         </button>
-        {/* The handle is already written out in the page header. */}
-        <span aria-hidden>
+        {/* Opens the account switcher, on every page (Billing has no header). */}
+        <AccountMenu
+          shell={shell}
+          side="right-when-wide"
+          align="end"
+          // Clear the sidebar pill, not just the avatar.
+          sideOffset={18}
+          label={
+            username
+              ? `Instagram account @${username}. Switch or add an account`
+              : "Switch or add an Instagram account"
+          }
+          className="group relative rounded-full"
+        >
           <InstagramAvatar
             src={shell.profilePicUrl}
             username={username || "?"}
             size={44}
             fallbackClassName="bg-action text-sm font-bold text-white"
           />
-        </span>
+          <Tooltip>Your accounts</Tooltip>
+        </AccountMenu>
       </div>
     </nav>
   );

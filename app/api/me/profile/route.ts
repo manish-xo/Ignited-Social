@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { signupIdOf } from "@/lib/auth/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { readFlow } from "@/lib/flow/session";
+import { ACTIVE_ACCOUNT_COOKIE, accountContext } from "@/lib/accounts";
 
 // The Instagram handle + profile picture the visitor signed up with. Used
 // when Redux is empty (new browser, cleared storage). Works for logged-in
@@ -22,7 +22,15 @@ export async function GET(req: NextRequest) {
   // browser. So the checkout pass comes first until the account is created.
   const flow = await readFlow(req);
   const midCheckout = !!flow && flow.stage !== "account_created";
-  const userSignupId = user && signupIdOf(user);
+  // A logged-in customer: the account being onboarded, else the one shown.
+  let userSignupId: string | undefined;
+  if (user && !midCheckout) {
+    const ctx = await accountContext(
+      user,
+      req.cookies.get(ACTIVE_ACCOUNT_COOKIE)?.value,
+    );
+    userSignupId = ctx.onboarding ?? ctx.active ?? undefined;
+  }
   const signupId = midCheckout
     ? flow.signupId
     : (userSignupId ?? flow?.signupId);

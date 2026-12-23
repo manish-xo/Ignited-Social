@@ -1,4 +1,5 @@
 import "server-only";
+import { syncAccount } from "@/lib/accounts";
 import { createPayPalGateway } from "@/lib/paypal/gateway";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseRefundStore } from "./refund-store";
@@ -32,7 +33,10 @@ export const webhooks = createWebhookService({
   store: createSupabaseWebhookStore(supabaseAdmin),
   onSubscriptionChanged: async (provider, id) => {
     const subscription = await billing.syncSubscription(provider, id);
-    if (subscription) await refunds.flagCancelledInReview(subscription);
+    if (subscription) {
+      await refunds.flagCancelledInReview(subscription);
+      await syncAccount(subscription);
+    }
     return subscription;
   },
   onStep: logWebhookStep,

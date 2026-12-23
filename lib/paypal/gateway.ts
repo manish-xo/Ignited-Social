@@ -4,7 +4,7 @@ import type {
   GatewaySubscription,
   PaymentGateway,
 } from "@/lib/billing/gateway";
-import type { SubscriptionStatus } from "@/lib/billing/types";
+import type { Product, SubscriptionStatus } from "@/lib/billing/types";
 import { offerForPlan, planIdFor } from "./catalog";
 import { PayPalApiError, paypalFetch } from "./client";
 import { paymentProblem, type PayPalBillingInfo } from "./payment-problem";
@@ -92,6 +92,15 @@ const isUnknownId = (error: PayPalApiError) =>
 const pathTo = (id: string) =>
   `/v1/billing/subscriptions/${encodeURIComponent(id)}`;
 
+function planFor(product: Product, freeTrial: boolean): string {
+  const planId = planIdFor(product, freeTrial);
+  if (planId) return planId;
+  throw new BillingError(
+    "unknown_product",
+    `No PayPal plan for ${product.kind} ${product.items.join(", ")} ${freeTrial ? "with" : "without"} a free trial`,
+  );
+}
+
 export function createPayPalGateway(
   request: typeof paypalFetch = paypalFetch,
 ): PaymentGateway {
@@ -101,13 +110,7 @@ export function createPayPalGateway(
     readWebhook: (webhook) => readPayPalWebhook(webhook, request),
 
     async createSubscription({ product, reference, freeTrial, returnUrl }) {
-      const planId = planIdFor(product, freeTrial);
-      if (!planId) {
-        throw new BillingError(
-          "unknown_product",
-          `No PayPal plan for ${product.kind} ${product.items.join(", ")} ${freeTrial ? "with" : "without"} a free trial`,
-        );
-      }
+      const planId = planFor(product, freeTrial);
       // PayPal ignores PayPal-Request-Id here: repeating a request makes a
       // second subscription. The database is what prevents duplicates.
       const sub: PayPalSubscription = await request("/v1/billing/subscriptions", {
@@ -127,6 +130,25 @@ export function createPayPalGateway(
         }),
       });
       return toGatewaySubscription(sub);
+    },
+
+    async changeProduct({ id, product, freeTrial, returnUrl, cancelUrl }) {
+      const answer: { links?: { href: string; rel: string }[] } | null =
+        await request(`${pathTo(id)}/revise`, {
+          method: "POST",
+          body: JSON.stringify({
+            plan_id: planFor(product, freeTrial),
+            application_context: {
+              brand_name: "Ignited Social",
+              shipping_preference: "NO_SHIPPING",
+              return_url: returnUrl,
+              cancel_url: cancelUrl,
+            },
+          }),
+        });
+      const approve = answer?.links?.find((link) => link.rel === "approve");
+      if (!approve) throw new Error(`PayPal sent no approval link for ${id}`);
+      return approve.href;
     },
 
     async getSubscription(id) {

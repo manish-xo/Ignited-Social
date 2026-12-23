@@ -19,6 +19,7 @@ export function fakeGateway(provider = "paypal") {
   const overdueCalls: string[] = [];
   /** Thrown by the next refund or overdue payment. */
   const nextRefund: { error: Error | null } = { error: null };
+  const changeCalls: { id: string; items: string[]; freeTrial: boolean }[] = [];
   let created = 0;
 
   const gateway: PaymentGateway = {
@@ -38,6 +39,10 @@ export function fakeGateway(provider = "paypal") {
       };
       subscriptions.set(sub.id, sub);
       return { ...sub };
+    },
+    async changeProduct({ id, product, freeTrial }) {
+      changeCalls.push({ id, items: product.items, freeTrial });
+      return `https://gateway.example/approve/${id}`;
     },
     async getSubscription(id) {
       const sub = subscriptions.get(id);
@@ -94,6 +99,7 @@ export function fakeGateway(provider = "paypal") {
     payments,
     refundCalls,
     overdueCalls,
+    changeCalls,
     nextRefund,
     set,
     approve,

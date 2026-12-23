@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { supportMailto } from "../../lib/support";
 import type { TargetingStrategy } from "../../lib/types";
 import EditAnswers from "./EditAnswers";
 import TagList from "./TagList";
@@ -39,13 +38,11 @@ export default function TargetingCard({
   targeting: t,
   answers,
   manager,
-  username,
 }: {
   targeting: TargetingStrategy;
   /** Saved onboarding answers, for the Edit dialog */
   answers: Record<string, unknown>;
   manager: string;
-  username: string | null;
 }) {
   return (
     <section className="dash-card p-4 sm:p-[18px]">
@@ -100,18 +97,6 @@ export default function TargetingCard({
           </Item>
         )}
       </dl>
-
-      <a
-        href={supportMailto(
-          "Change my targeting",
-          username
-            ? `Instagram: @${username}\n\nWhat I'd like to change:\n`
-            : undefined,
-        )}
-        className="mt-3.5 flex min-h-11 items-center justify-center rounded-full bg-subtle-bg px-4 text-[13.5px] font-semibold tracking-[-0.018em] text-ink outline-none transition-colors duration-150 hover:bg-action-tint-bg hover:text-action-active focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
-      >
-        Ask {manager} to change something
-      </a>
     </section>
   );
 }

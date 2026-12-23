@@ -83,7 +83,10 @@ export const POST = async (req: NextRequest) => {
 
     // Unpaid signup with this email: pick it up again (with any changes to the
     // account or plan) instead of making a second row.
-    const unpaid = byEmail.data[0];
+    // One email can have several accounts: prefer the one for this username.
+    const unpaid =
+      byEmail.data.find((s) => byUsername.data.some((u) => u.id === s.id)) ??
+      byEmail.data[0];
     const details = {
       instagram_username: username,
       instagram_profile_pic: profilePicUrl || "",

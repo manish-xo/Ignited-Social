@@ -29,6 +29,7 @@ const line = (
 
 const START: BillingPageData = {
   plan: {
+    slug: "scale",
     name: "Scale",
     price: 147,
     features: [
@@ -38,6 +39,8 @@ const START: BillingPageData = {
       "Advanced audience targeting",
     ],
   },
+  canChangePlan: true,
+  canRestart: false,
   subscriptions: [
     line("I-DEMO-PLAN", "Scale plan", "plan", 147),
     line("I-DEMO-CONTENT", "Content Creation+", "upsell", 289),
@@ -77,6 +80,32 @@ const START: BillingPageData = {
       currency: "USD",
     },
   ],
+  invoices: [
+    {
+      id: "T-3",
+      number: "INV-0003",
+      description: "Scale plan",
+      date: PERIOD_START,
+      amount: 147,
+      currency: "USD",
+    },
+    {
+      id: "T-2",
+      number: "INV-0002",
+      description: "Content Creation+",
+      date: PERIOD_START,
+      amount: 289,
+      currency: "USD",
+    },
+    {
+      id: "T-1",
+      number: "INV-0001",
+      description: "Targeted Comments",
+      date: PERIOD_START,
+      amount: 14,
+      currency: "USD",
+    },
+  ],
   paypalReachable: true,
   paypalManageUrl: "#",
   offers: [
@@ -94,6 +123,7 @@ const START: BillingPageData = {
 /** The same customer after PayPal gave up on this month's plan payment. */
 const PAYMENT_FAILED: BillingPageData = {
   ...START,
+  canChangePlan: false,
   nextBillingDate: null,
   subscriptions: START.subscriptions.map((s) =>
     s.kind === "plan"
@@ -129,6 +159,8 @@ export default function BillingPaperPreview() {
       const active = subscriptions.filter((s) => s.status === "ACTIVE");
       return {
         ...d,
+        canChangePlan: d.canChangePlan && !all,
+        canRestart: !!all,
         subscriptions,
         // Once cancelled, its last payment can be asked back.
         payments: d.payments.map((p) => ({

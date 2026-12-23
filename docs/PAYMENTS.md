@@ -215,6 +215,13 @@ PayPal ka `PayPal-Request-Id` duplicate **nahi** rokta. Sandbox mein test kiya: 
 
 Ye purane tables mein likhte the. Stripe ka koi code nahi hataya gaya.
 
+### Ek login, kai Instagram accounts (main branch se merge hua)
+
+- Har Instagram account ki apni `Signup` row, apna plan aur apni onboarding hoti hai. Kaun sa account khula hai, ye [lib/accounts.ts](../lib/accounts.ts) tay karta hai; cancel, refund, pay aur plan change usi account par hote hain.
+- **Account add karna:** [account-actions.ts](../app/dashboard/(app)/account-actions.ts). Checkout server banata hai (`billing.startCheckout`), trial nahi milta. Payment ke baad browser band ho jaaye to webhook account jod deta hai.
+- **Grow/Scale badalna:** [change-plan](../app/api/billing/change-plan/route.ts) → PayPal par approval → [return](../app/api/billing/change-plan/return/route.ts). Plan tabhi badalta hai jab PayPal khud bole.
+- **Invoices (PDF):** [invoices](../app/api/billing/invoices/[id]/route.ts).
+
 ## 5. Database
 
 ```
@@ -224,7 +231,9 @@ payment_webhook_events (alag; provider + event_id se unique)
 
 | Migration | Kaam | Testing DB par |
 |---|---|---|
-| [paypal_upsells_addons.sql](../supabase/migrations/20261222000000_paypal_upsells_addons.sql) | Purane tables ka record | ✅ |
+| [multiple_instagram_accounts.sql](../supabase/migrations/20261221000000_multiple_instagram_accounts.sql) | Team ka: ek login, kai accounts | ✅ |
+| [manager_rating_comment.sql](../supabase/migrations/20261222000000_manager_rating_comment.sql) | Team ka: Brand Manager ka feedback | ✅ |
+| [paypal_upsells_addons.sql](../supabase/migrations/20261222000050_paypal_upsells_addons.sql) | Purane tables ka record | ✅ |
 | [subscriptions.sql](../supabase/migrations/20261222000100_subscriptions.sql) | Har gateway ke liye ek table, 16 rows copy | ✅ |
 | [subscription_refunds.sql](../supabase/migrations/20261222000200_subscription_refunds.sql) | Refunds ka table | ✅ |
 | [payment_webhook_events.sql](../supabase/migrations/20261222000300_payment_webhook_events.sql) | Webhook events | ✅ |
@@ -234,7 +243,7 @@ payment_webhook_events (alag; provider + event_id se unique)
 
 - App ab `paypal_subscriptions`, `paypal_upsells`, `paypal_addons` aur `subscription_cancellations` use nahi karti. Data surakshit hai; hatane ka faisla baad mein.
 - Purani 16 subscriptions apne purane price ($139/$199, ek $97) par hi chalti hain. Unke plans band karne se un par asar nahi pada.
-- Live database par saaton migrations isi order mein chalengi.
+- Live database par ye saari migrations isi order mein chalengi.
 - Testing database ke 24 logins mein se 13 link hue. Baaki 11 ka signup pehle hi delete ho chuka tha, isliye unhe sirf Billing page dikhega.
 
 ## 6. Kya test hua

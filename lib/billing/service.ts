@@ -84,6 +84,9 @@ export function createBillingService({
     remote: GatewaySubscription,
     saved?: Subscription,
   ): SubscriptionChanges => ({
+    // The customer can move to another plan.
+    ...(remote.product &&
+      remote.product.kind === saved?.kind && { items: remote.product.items }),
     status: remote.status,
     amount: remote.amount ?? saved?.amount ?? null,
     currency: remote.currency ?? saved?.currency ?? "USD",
@@ -205,12 +208,14 @@ export function createBillingService({
    * Starts a subscription for the customer to approve, or returns the one
    * they've already started. Refuses if they already have what they're buying,
    * or if `freeTrial` (what the page told them) isn't what they'd get.
+   * `existingCustomer` is for an extra Instagram account: never a free trial.
    */
   async function startCheckout(input: {
     signupId: string;
     product: Product;
     customer: CustomerDetails;
     freeTrial: boolean;
+    existingCustomer?: boolean;
     returnUrl: string;
   }): Promise<Subscription> {
     const { signupId, product, customer, freeTrial, returnUrl } = input;
@@ -221,6 +226,7 @@ export function createBillingService({
     if (clashing.some(isRunning)) throw alreadySubscribed();
     const deserved =
       product.kind === "plan" &&
+      !input.existingCustomer &&
       (await canHaveFreeTrial({ signupId, ...customer }));
     if (freeTrial !== deserved) {
       throw new BillingError("offer_changed", `Free trial: ${deserved}`);
@@ -476,6 +482,66 @@ export function createBillingService({
     );
   }
 
+  const runningPlan = async (signupId: string) => {
+    const plan = (await repository.listBySignup(signupId)).find(
+      (s) => s.kind === "plan" && isRunning(s),
+    );
+    if (!plan) throw new BillingError("not_found", "No running plan");
+    return plan;
+  };
+
+  /**
+   * Starts moving the customer to another plan. Returns the gateway's page
+   * where they approve it; the new price starts with the next payment.
+   */
+  async function startPlanChange(input: {
+    signupId: string;
+    plan: string;
+    returnUrl: string;
+    cancelUrl: string;
+  }): Promise<string> {
+    const { signupId, plan, returnUrl, cancelUrl } = input;
+    const current = await runningPlan(signupId);
+    const gateway = gatewayFor(current.provider);
+    const remote = await gateway.getSubscription(
+      current.providerSubscriptionId,
+    );
+    if (remote?.status !== "active") {
+      throw new BillingError("plan_not_active", `It's ${remote?.status}`);
+    }
+    const product: Product = { kind: "plan", items: [plan] };
+    if (sameItems(remote.product ?? current, product)) {
+      throw new BillingError("already_on_plan", plan);
+    }
+    return gateway.changeProduct({
+      id: remote.id,
+      product,
+      // One that never had free days doesn't get them by switching.
+      freeTrial: remote.freeTrial,
+      returnUrl,
+      cancelUrl,
+    });
+  }
+
+  /** The customer's running plan, fresh from the gateway. */
+  async function refreshPlan(signupId: string): Promise<Subscription | null> {
+    const { provider, providerSubscriptionId } = await runningPlan(signupId);
+    return syncSubscription(provider, providerSubscriptionId);
+  }
+
+  /** What's shown on Billing and invoices. The gateway keeps its own copy. */
+  async function updateCustomerDetails(input: {
+    signupId: string;
+    id: string;
+    details: Pick<CustomerDetails, "fullName" | "country" | "postalCode">;
+  }): Promise<void> {
+    const owned = await repository.listBySignup(input.signupId);
+    if (!owned.some((s) => s.id === input.id)) {
+      throw new BillingError("not_found", "Not one of this customer's");
+    }
+    await repository.update(input.id, input.details);
+  }
+
   /** What the customer has or had, newest first. Unfinished checkouts are left out. */
   async function listSubscriptions(signupId: string): Promise<Subscription[]> {
     const all = await repository.listBySignup(signupId);
@@ -489,6 +555,9 @@ export function createBillingService({
     startCheckout,
     confirmCheckout,
     payOverdue,
+    startPlanChange,
+    refreshPlan,
+    updateCustomerDetails,
     syncSubscription,
     syncOverdue,
     cancelSubscriptions,

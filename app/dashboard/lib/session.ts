@@ -8,11 +8,19 @@ import { billing, hasAccess, isRunning } from "@/lib/billing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
 import { getSnapshotSummary } from "@/lib/instagram/growth";
+import {
+  ACTIVE_ACCOUNT_COOKIE,
+  listAccounts,
+  pendingOnboarding,
+  pickActiveAccount,
+  primarySignupId,
+} from "@/lib/accounts";
 import { displayStatus } from "./status";
 import type { DashboardShellData } from "./types";
 
 /**
- * The signed-in customer plus their signup row. Wrapped in React `cache` so
+ * The signed-in customer plus the Instagram account they're looking at (its
+ * signup row and plan), and the list of all their accounts. Wrapped in React `cache` so
  * the layout and the page share one lookup per request.
  */
 export const getDashboardUser = cache(async () => {
@@ -37,25 +45,25 @@ export const getDashboardUser = cache(async () => {
     app_metadata: (claims.app_metadata ?? {}) as Record<string, unknown>,
   };
 
-  // Sessions from before the ID moved here don't have it yet; look it up.
-  let signupId = signupIdOf(user);
-  if (!signupId) {
+  // Sessions from before the signup ID was in app_metadata don't have it yet.
+  if (!signupIdOf(user)) {
     const { data: fresh } = await supabaseAdmin.auth.admin.getUserById(user.id);
-    signupId = fresh.user && signupIdOf(fresh.user);
+    if (fresh.user) user.app_metadata = fresh.user.app_metadata;
   }
 
   // The tables have RLS on with no public policies, so read them with the
-  // service role — scoped to this user's own signup.
-  const [{ data: signup }, subscriptions] = await Promise.all([
-    signupId
-      ? supabaseAdmin
-          .from("Signup")
-          .select("instagram_username, instagram_profile_pic, plan, email")
-          .eq("id", signupId)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    signupId ? billing.listSubscriptions(signupId) : [],
-  ]);
+  // service role, scoped to this user's own accounts.
+  const accounts = await listAccounts(user);
+  const signupId = pickActiveAccount(
+    user,
+    accounts,
+    cookieStore.get(ACTIVE_ACCOUNT_COOKIE)?.value,
+  );
+  const isPrimary = signupId === primarySignupId(user);
+  const signup = accounts.find((a) => a.id === signupId) ?? null;
+  const subscriptions = signupId
+    ? await billing.listSubscriptions(signupId)
+    : [];
 
   // The plan that's running, or else the last one they had.
   const plans = subscriptions.filter((s) => s.kind === "plan");
@@ -65,24 +73,31 @@ export const getDashboardUser = cache(async () => {
   const planSlug: string | null =
     subscription?.items[0] ??
     signup?.plan ??
-    (user.user_metadata?.plan as string) ??
+    (isPrimary ? (user.user_metadata?.plan as string) : null) ??
     null;
 
   return {
     user,
     signupId,
+    /** The login's first account (the one from signup). */
+    isPrimary,
+    accounts,
+    /** Accounts paid for whose onboarding isn't finished yet. */
+    pendingOnboarding: pendingOnboarding(user),
     instagramUsername:
-      (signup?.instagram_username as string | undefined) ??
-      (user.user_metadata?.instagram_username as string | undefined) ??
+      signup?.instagram_username ??
+      (isPrimary
+        ? (user.user_metadata?.instagram_username as string | undefined)
+        : undefined) ??
       null,
-    profilePicUrl: (signup?.instagram_profile_pic as string | null) || null,
+    profilePicUrl: signup?.instagram_profile_pic || null,
     planSlug,
-    email: (signup?.email as string | undefined) ?? user.email ?? null,
+    email: signup?.email ?? user.email ?? null,
     /** Without it only the Billing page opens. */
     hasAccess: plans.some((plan) => hasAccess(plan, now)),
     /** The main plan. */
     subscription,
-    /** Everything they have or had, the main plan included. */
+    /** Everything this account has or had, the main plan included. */
     subscriptions,
   };
 });
@@ -93,6 +108,14 @@ export async function getShellData(): Promise<DashboardShellData> {
     ? await getSnapshotSummary(u.user.id, u.instagramUsername)
     : { trackingSince: null, todayGain: null };
   return {
+    accounts: u.accounts.map((a) => ({
+      id: a.id,
+      username: a.instagram_username?.replace(/^@/, "") ?? "",
+      profilePicUrl: a.instagram_profile_pic || null,
+      planName: a.plan ? getPlan(a.plan).name : null,
+      needsSetup: u.pendingOnboarding.includes(a.id),
+    })),
+    activeAccountId: u.signupId,
     instagramUsername: u.instagramUsername,
     profilePicUrl: u.profilePicUrl,
     planName: u.planSlug ? getPlan(u.planSlug).name : null,

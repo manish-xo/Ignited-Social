@@ -74,7 +74,11 @@
 | D6 🆕 | Paid ya trial time khatam | Dashboard band, sirf Billing page khulta hai | ✅ | |
 | D7 | Cancel ke baad "Restart plan" | Poora signup aur onboarding dobara karna padta hai. Paid din bache hon tab bhi naya payment turant katega | 🟡 | 🟠 |
 | D8 | Restart ke baad purane plan ki payment history | Sirf naya plan dikhta hai; purane ka refund bhi nahi maang sakta | 🟡 | 🟠 |
-| D9 | Grow se Scale ya ulta | Sirf support ko email jaata hai, sab manual | 🟡 | 🟢 |
+| D9 | Grow se Scale ya ulta | Billing page se. PayPal par approve karna padta hai, naya price agli payment se. **Asli PayPal par approve karke test karna baaki hai** | 🔵 | 🔴 |
+| D10 🆕 | Trial wale plan se switch: kya PayPal naye 7 free din de deta hai? | Pata nahi. D9 ke saath check karna hai | 🔵 | 🔴 |
+| D11 🆕 | Doosra Instagram account add karna | Apna plan, turant charge, trial nahi. Asli PayPal checkout banta hai; asli buyer se payment karna baaki hai | 🔵 | 🔴 |
+| D12 🆕 | Account add karte waqt payment ke baad browser band | Webhook account jod deta hai aur setup khula rehta hai | ✅ | |
+| D13 🆕 | Ek account cancel, doosra chalu | Sirf wahi account band hota hai. Restart ke liye support ko email, kyunki signup us email ko mana karta hai | 🟡 | 🟠 |
 
 ## 5. Refund
 
@@ -131,7 +135,7 @@
 | H2 🆕 | Us account mein **4 plans**: $97 aur $147, dono trial ke saath aur bina trial | Claude | ❌ | 🔴 |
 | H3 | Sandbox buyer se poora test: subscribe, account, billing, cancel, refund | Tum | ❌ | 🔴 |
 | H4 | Terms page: "signup par hi payment" wala text badalna | Text tum, code Claude | ❌ | 🔴 |
-| H5 | Live database alag banana, saari 7 migrations chalana | Dono | ❌ | 🔴 |
+| H5 | Live database alag banana, saari migrations chalana | Dono | ❌ | 🔴 |
 | H6 | Live PayPal keys, plans, webhook | Dono | ❌ | 🔴 |
 | H7 | Hosting par `PAYPAL_WEBHOOK_ID`, `CRON_SECRET` aur baaki variables | Tum | ❌ | 🔴 |
 | H8 | Chat mein aa chuki keys aur database password badalna | Tum | ❌ | 🔴 |

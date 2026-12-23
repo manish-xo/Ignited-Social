@@ -2,25 +2,35 @@
 
 import { refresh } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { readAnswers, saveAnswers } from "@/lib/onboarding/store";
 import { answersPatchSchema } from "../lib/editable-answers";
 import { getDashboardUser } from "../lib/session";
 
-export async function rateManager(rating: number) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return { ok: false as const };
-  }
+/** Saves the customer's written feedback about their Brand Manager. */
+export async function sendManagerFeedback(comment: string) {
+  const text = comment.trim().slice(0, 1000);
+  if (!text)
+    return { ok: false as const, message: "Write your feedback first." };
   const { user, hasAccess } = await getDashboardUser();
-  if (!hasAccess) return { ok: false as const };
+  if (!hasAccess) {
+    return { ok: false as const, message: "Your plan has ended." };
+  }
 
   const { error } = await supabaseAdmin.from("manager_ratings").upsert({
     user_id: user.id,
-    rating,
+    comment: text,
     updated_at: new Date().toISOString(),
   });
-
   if (error) {
-    console.error(`Saving manager rating failed: ${error.code} ${error.message}`);
-    return { ok: false as const };
+    // PGRST204 / 42703 / 23502: the comment migration hasn't run yet.
+    console.error(
+      `Saving manager feedback failed: ${error.code} ${error.message}`,
+    );
+    return {
+      ok: false as const,
+      message:
+        "Your feedback wasn't saved. Please try again, or email it to us.",
+    };
   }
   return { ok: true as const };
 }
@@ -32,40 +42,27 @@ export async function updateAnswers(patch: Record<string, unknown>) {
     console.error("Edited answers rejected:", parsed.error.issues);
     return { ok: false as const };
   }
-  const { user, signupId, hasAccess } = await getDashboardUser();
-  if (!hasAccess) return { ok: false as const };
+  const { user, signupId, isPrimary, hasAccess } = await getDashboardUser();
+  if (!signupId || !hasAccess) return { ok: false as const };
+  const owner = { userId: user.id, signupId, isPrimary };
 
   // Read first, so the answers that weren't edited are kept as they are.
-  const { data: saved, error: readError } = await supabaseAdmin
-    .from("onboarding_responses")
-    .select("answers")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (readError) {
-    console.error("Reading answers failed:", readError);
+  let saved: Awaited<ReturnType<typeof readAnswers>>;
+  try {
+    saved = await readAnswers(owner);
+  } catch (err) {
+    console.error("Reading answers failed:", err);
     return { ok: false as const };
   }
 
   const answers: Record<string, unknown> = {
-    ...(saved?.answers as Record<string, unknown> | undefined),
+    ...saved?.answers,
     ...parsed.data,
   };
   // Older accounts have a typed-in niche that would hide the new one.
   if (parsed.data.niche) delete answers.customNiche;
 
-  const now = new Date().toISOString();
-  const { error } = saved
-    ? await supabaseAdmin
-        .from("onboarding_responses")
-        .update({ answers, updated_at: now })
-        .eq("user_id", user.id)
-    : await supabaseAdmin.from("onboarding_responses").insert({
-        user_id: user.id,
-        signup_id: signupId,
-        answers,
-        completed_at: now,
-        updated_at: now,
-      });
+  const error = await saveAnswers(owner, answers);
   if (error) {
     console.error("Saving edited answers failed:", error);
     return { ok: false as const };

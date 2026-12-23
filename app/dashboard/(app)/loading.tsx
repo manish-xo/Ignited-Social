@@ -7,15 +7,12 @@ export default function GrowthLoading() {
       aria-label="Loading your growth"
       className="grid grid-cols-1 items-start gap-4 xl:contents"
     >
+      {/* The profile header. */}
+      <div
+        data-topbar
+        className={`${block} h-[250px] md:h-[112px] xl:col-start-1 xl:row-start-1`}
+      />
       <div className="space-y-4 xl:col-start-1 xl:row-start-2">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className={`${block} h-[114px] rounded-[18px] sm:h-[150px]`}
-            />
-          ))}
-        </div>
         <div className={`${block} h-[560px]`} />
       </div>
       <div

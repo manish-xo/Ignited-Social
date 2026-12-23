@@ -6,6 +6,7 @@ const RESPONSES: Record<BillingErrorCode, { status: number; message: string }> =
     status: 409,
     message: "This refund has already been decided on. Refresh to see it.",
   },
+  already_on_plan: { status: 409, message: "You're already on this plan." },
   already_subscribed: {
     status: 409,
     message: "You already have this subscription, so you weren't signed up twice.",
@@ -34,6 +35,10 @@ const RESPONSES: Record<BillingErrorCode, { status: number; message: string }> =
   not_refundable: {
     status: 409,
     message: "There's no payment to refund. Refunds are for the last payment of a cancelled subscription.",
+  },
+  plan_not_active: {
+    status: 409,
+    message: "Only an active plan can be changed.",
   },
   refund_refused: {
     status: 422,

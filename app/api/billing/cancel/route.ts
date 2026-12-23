@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser, signupIdOf } from "@/lib/auth/session";
+import { activeSignupId } from "@/lib/accounts";
+import { getSessionUser } from "@/lib/auth/session";
 import { billing } from "@/lib/billing";
 import { billingErrorResponse } from "@/lib/billing/http";
 
@@ -29,7 +30,8 @@ export const POST = async (req: NextRequest) => {
       { status: 401 },
     );
   }
-  const signupId = signupIdOf(user);
+  // The Instagram account the Billing page is showing (one of theirs).
+  const signupId = await activeSignupId(user);
   if (!signupId) {
     return NextResponse.json(
       { message: "We couldn't find subscriptions on this account." },

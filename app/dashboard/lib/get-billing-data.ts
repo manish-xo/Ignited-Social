@@ -1,6 +1,9 @@
 import "server-only";
+import { after } from "next/server";
+import { syncAccount } from "@/lib/accounts";
 import {
   accessUntil,
+  billing,
   latestPayment,
   refundablePayment,
   refunds,
@@ -8,6 +11,7 @@ import {
 import type { GatewayPayment } from "@/lib/billing/gateway";
 import type { Refund } from "@/lib/billing/refund-store";
 import type { Subscription } from "@/lib/billing/types";
+import { offerForPlan } from "@/lib/paypal/catalog";
 import { paypalFetch } from "@/lib/paypal/client";
 import {
   paymentProblem,
@@ -24,6 +28,7 @@ import { getDashboardUser } from "./session";
 import { displayStatus } from "./status";
 import type {
   BillingPageData,
+  Invoice,
   OfferCard,
   Payment,
   SubscriptionLine,
@@ -39,6 +44,7 @@ const PAYPAL_MANAGE_URL =
 // The parts of PayPal's subscription and transaction responses we use.
 interface PayPalSubscription {
   status?: string;
+  plan_id?: string;
   start_time?: string;
   subscriber?: {
     email_address?: string;
@@ -105,10 +111,15 @@ const nameOf = (s: Subscription) => {
 };
 
 export async function getBillingData(): Promise<BillingPageData> {
-  const { subscription, subscriptions: all, planSlug, email } =
-    await getDashboardUser();
+  const {
+    accounts,
+    subscription,
+    subscriptions: all,
+    planSlug,
+    email,
+  } = await getDashboardUser();
 
-  const plan = planSlug ? getPlan(planSlug) : null;
+  let plan = planSlug ? getPlan(planSlug) : null;
 
   // The main plan first (only the current one), then everything on top of it.
   const rows = [
@@ -170,6 +181,30 @@ export async function getBillingData(): Promise<BillingPageData> {
       return { row, ...fetched };
     }),
   );
+
+  // A plan change the customer has just approved can reach PayPal before our
+  // webhook has saved it. Show what PayPal says, and save it once we've answered.
+  const mainLive = live.find((l) => l.row.kind === "plan");
+  const paypalProduct =
+    mainLive?.sub?.plan_id && offerForPlan(mainLive.sub.plan_id)?.product;
+  if (
+    mainLive &&
+    paypalProduct &&
+    paypalProduct.kind === "plan" &&
+    paypalProduct.items[0] !== mainLive.row.items[0]
+  ) {
+    const { provider, providerSubscriptionId: id } = mainLive.row;
+    plan = getPlan(paypalProduct.items[0]);
+    mainLive.row = { ...mainLive.row, items: paypalProduct.items, amount: null };
+    after(async () => {
+      try {
+        const synced = await billing.syncSubscription(provider, id);
+        if (synced) await syncAccount(synced);
+      } catch (error) {
+        console.error("Saving the plan from PayPal failed:", error);
+      }
+    });
+  }
 
   const subscriptions: SubscriptionLine[] = live.map(({ row, sub, transactions }) => {
     const status = sub?.status ?? displayStatus(row.status);
@@ -257,8 +292,44 @@ export async function getBillingData(): Promise<BillingPageData> {
     .filter((d): d is string => !!d)
     .sort();
 
-  // Billing details: what PayPal has for the main subscription, else what we
-  // stored at checkout.
+  // Receipts: every payment that went through, numbered from this account's
+  // first one. Refunded ones keep their number but have no receipt, so asking
+  // for a refund never renumbers the rest.
+  const invoices: Invoice[] = live
+    .flatMap(({ row, transactions }) =>
+      toPayments(transactions).map((p) => ({ ...p, description: nameOf(row) })),
+    )
+    .filter((p) => p.status === "paid" || p.status === "refunded")
+    .sort((a, b) => Date.parse(a.paidAt) - Date.parse(b.paidAt))
+    .map(({ paidAt, ...p }, i) => ({
+      ...p,
+      number: `INV-${String(i + 1).padStart(4, "0")}`,
+      date: paidAt,
+    }))
+    .filter((p) => p.status === "paid")
+    .map(({ id, number, description, date, amount, currency }) => ({
+      id,
+      number,
+      description,
+      date,
+      amount,
+      currency,
+    }))
+    .reverse();
+
+  // Signing up again is refused while another of their accounts is running.
+  const main = subscriptions.find((s) => s.kind === "plan");
+  const canRestart =
+    main?.status === "CANCELLED" &&
+    !(
+      await billing.listRunningPlans({
+        signupIds: accounts.map((a) => a.id),
+        email: email ?? "",
+      })
+    ).length;
+
+  // Billing details: what the customer gave us (at checkout, or edited on
+  // this page), else what PayPal has for the main subscription.
   const mainSub = live.find((l) => l.row.kind === "plan")?.sub;
   const name = [
     mainSub?.subscriber?.name?.given_name,
@@ -291,27 +362,31 @@ export async function getBillingData(): Promise<BillingPageData> {
   return {
     plan: plan
       ? {
+          slug: plan.slug,
           name: plan.name,
-          price: subscription ? priceOf(subscription) : plan.price,
+          price: mainLive ? priceOf(mainLive.row) : plan.price,
           features: plan.features.map((f) => f.text),
         }
       : null,
+    canChangePlan: main?.status === "ACTIVE" && !main.problem,
+    canRestart,
     subscriptions,
     monthlyTotal: active.reduce((sum, s) => sum + s.monthlyPrice, 0),
     nextBillingDate: nextDates[0] ?? null,
     billing: {
-      name: name || subscription?.fullName || null,
+      name: subscription?.fullName || name || null,
       email: mainSub?.subscriber?.email_address ?? subscription?.email ?? email,
       country:
-        mainSub?.subscriber?.shipping_address?.address?.country_code ??
-        subscription?.country ??
+        subscription?.country ||
+        mainSub?.subscriber?.shipping_address?.address?.country_code ||
         null,
       postalCode:
-        mainSub?.subscriber?.shipping_address?.address?.postal_code ??
-        subscription?.postalCode ??
+        subscription?.postalCode ||
+        mainSub?.subscriber?.shipping_address?.address?.postal_code ||
         null,
     },
     payments,
+    invoices,
     paypalReachable,
     paypalManageUrl: PAYPAL_MANAGE_URL,
     offers,

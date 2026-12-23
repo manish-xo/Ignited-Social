@@ -13,8 +13,22 @@ export interface DailyPoint {
   followers: number;
 }
 
+/** One of the customer's Instagram accounts, for the account switcher. */
+export interface AccountSummary {
+  /** Signup id */
+  id: string;
+  username: string;
+  profilePicUrl: string | null;
+  planName: string | null;
+  /** Paid for, onboarding not finished yet */
+  needsSetup: boolean;
+}
+
 /** Shared by both tabs; read once in the dashboard layout. */
 export interface DashboardShellData {
+  accounts: AccountSummary[];
+  /** The account being shown (signup id) */
+  activeAccountId: string | null;
   instagramUsername: string | null;
   profilePicUrl: string | null;
   planName: string | null;
@@ -60,7 +74,8 @@ export interface GrowthPageData {
   /** Today's date as midnight UTC, so server and browser agree on it */
   today: number;
   growthManager: GrowthManager;
-  managerRating: number | null;
+  /** The customer's last feedback about their Brand Manager, if any */
+  managerComment: string | null;
   targeting: TargetingStrategy;
   /** The saved onboarding answers the customer can edit */
   editableAnswers: Record<string, unknown>;
@@ -128,17 +143,35 @@ export interface OfferCard {
   description: string;
 }
 
+/** A paid payment with its receipt number, downloadable as a PDF. */
+export interface Invoice {
+  /** PayPal transaction id */
+  id: string;
+  /** "INV-0001", counted per Instagram account from its first payment */
+  number: string;
+  description: string;
+  date: string; // ISO
+  amount: number;
+  currency: string;
+}
+
 export interface BillingPageData {
   plan: {
+    slug: "grow" | "scale";
     name: string;
     price: number;
     features: string[];
   } | null;
+  /** Plans can be switched only while the main subscription is active. */
+  canChangePlan: boolean;
+  /** Cancelled, and signing up again would be accepted. */
+  canRestart: boolean;
   subscriptions: SubscriptionLine[];
   monthlyTotal: number;
   nextBillingDate: string | null;
   billing: BillingDetails;
   payments: Payment[];
+  invoices: Invoice[];
   /** false when PayPal couldn't be reached; the page says so */
   paypalReachable: boolean;
   /** Where the customer manages / cancels PayPal payments */

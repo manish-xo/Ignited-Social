@@ -54,6 +54,7 @@ export type NewSubscription = Omit<
 export type SubscriptionChanges = Partial<
   Pick<
     Subscription,
+    | "items"
     | "status"
     | "amount"
     | "currency"
@@ -62,5 +63,8 @@ export type SubscriptionChanges = Partial<
     | "paidUntil"
     | "cancelledAt"
     | "cancelReason"
+    | "fullName"
+    | "country"
+    | "postalCode"
   >
 >;

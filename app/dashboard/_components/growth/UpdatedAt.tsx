@@ -31,5 +31,5 @@ export default function UpdatedAt({ iso }: { iso: string | null }) {
   }, [router]);
 
   if (!label) return null;
-  return <p className="text-xs text-secondary">Updated {label}</p>;
+  return <p className="mt-1 text-xs text-secondary">Updated {label}</p>;
 }

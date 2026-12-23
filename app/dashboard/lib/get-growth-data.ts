@@ -5,6 +5,7 @@ import {
   getSnapshotSummary,
   startOfUtcDay,
 } from "@/lib/instagram/growth";
+import { readAnswers } from "@/lib/onboarding/store";
 import { pickEditable } from "./editable-answers";
 import { getDashboardUser } from "./session";
 import { DEFAULT_MANAGER } from "./support";
@@ -47,29 +48,30 @@ function targetingFrom(answers: Record<string, unknown>): TargetingStrategy {
 }
 
 export async function getGrowthData(): Promise<GrowthPageData> {
-  const { user, instagramUsername } = await getDashboardUser();
+  const { user, signupId, isPrimary, instagramUsername } =
+    await getDashboardUser();
 
-  const [{ data: onboarding }, { data: rating }, growth, summary] =
-    await Promise.all([
-      supabaseAdmin
-        .from("onboarding_responses")
-        .select("answers")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      supabaseAdmin
-        .from("manager_ratings")
-        .select("rating")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      instagramUsername
-        ? getInstagramGrowth(user.id, instagramUsername)
-        : Promise.resolve(null),
-      instagramUsername
-        ? getSnapshotSummary(user.id, instagramUsername)
-        : Promise.resolve(null),
-    ]);
+  const [onboarding, { data: feedback }, growth, summary] = await Promise.all([
+    signupId
+      ? readAnswers({ userId: user.id, signupId, isPrimary }).catch((err) => {
+          console.error("Reading onboarding answers failed:", err);
+          return null;
+        })
+      : Promise.resolve(null),
+    supabaseAdmin
+      .from("manager_ratings")
+      .select("comment")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    instagramUsername
+      ? getInstagramGrowth(user.id, instagramUsername)
+      : Promise.resolve(null),
+    instagramUsername
+      ? getSnapshotSummary(user.id, instagramUsername)
+      : Promise.resolve(null),
+  ]);
 
-  const answers = (onboarding?.answers ?? {}) as Record<string, unknown>;
+  const answers = onboarding?.answers ?? {};
 
   return {
     growthStats: growth?.growthStats ?? {
@@ -85,11 +87,15 @@ export async function getGrowthData(): Promise<GrowthPageData> {
     today: startOfUtcDay(Date.now()),
     growthManager: {
       ...DEFAULT_MANAGER,
+      // When this account's onboarding was finished.
       managingSince:
-        (user.app_metadata?.onboarding_completed_at as string | undefined) ??
+        onboarding?.completedAt ??
+        (isPrimary
+          ? (user.app_metadata?.onboarding_completed_at as string | undefined)
+          : undefined) ??
         null,
     },
-    managerRating: (rating?.rating as number | undefined) ?? null,
+    managerComment: (feedback?.comment as string | null | undefined) ?? null,
     targeting: targetingFrom(answers),
     editableAnswers: pickEditable(answers),
   };

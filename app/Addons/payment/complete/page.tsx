@@ -41,7 +41,7 @@ export default async function PaymentCompletePage({
             <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-success">
               <CheckCheck size={12} className="text-white" />
             </span>
-          </div>
+          </div>ss
 
           <p className="mt-4 text-[0.65rem] font-[400] uppercase tracking-wider  text-muted">
             @{username.replace(/^@/, "")}

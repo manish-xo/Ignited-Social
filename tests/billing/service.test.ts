@@ -437,3 +437,83 @@ test("access lasts until the paid period ends", () => {
   assert.equal(access("past_due", day(-1), null), false);
   assert.equal(access("past_due", null, null), false);
 });
+
+describe("an extra Instagram account", () => {
+  test("never gets a free trial, even with an email we don't know", async () => {
+    const s = await billing.startCheckout({
+      signupId: "s2",
+      product: GROW,
+      customer: { ...customer, email: "new@example.com", instagramUsername: "b" },
+      freeTrial: false,
+      existingCustomer: true,
+      returnUrl: "https://example.com/dashboard/billing",
+    });
+    assert.equal(paypal.subscriptions.get(s.providerSubscriptionId)?.freeTrial, false);
+  });
+
+  test("has its own plan next to the first one", async () => {
+    const first = await subscribe();
+    const second = await start(SCALE, "s2", false, { ...customer, instagramUsername: "b" });
+    paypal.approve(second.providerSubscriptionId);
+    await confirm(second.providerSubscriptionId, "s2");
+    assert.deepEqual(paypal.cancelCalls, []);
+    assert.equal((await billing.listSubscriptions("s1"))[0].id, first.id);
+    assert.equal((await billing.listSubscriptions("s2"))[0].items[0], "scale");
+  });
+});
+
+describe("changing plan", () => {
+  const change = (plan: string, signupId = "s1") =>
+    billing.startPlanChange({
+      signupId,
+      plan,
+      returnUrl: "https://example.com/return",
+      cancelUrl: "https://example.com/cancel",
+    });
+
+  test("only asks for approval; the plan changes once the gateway says so", async () => {
+    const s = await subscribe();
+    const url = await change("scale");
+    assert.match(url, /approve/);
+    assert.deepEqual((await billing.refreshPlan("s1"))?.items, ["grow"]);
+
+    paypal.set(s.providerSubscriptionId, { product: SCALE, amount: 147 });
+    const changed = await billing.refreshPlan("s1");
+    assert.deepEqual(changed?.items, ["scale"]);
+    assert.equal(changed?.amount, 147);
+  });
+
+  test("one without a free trial stays without", async () => {
+    const s = await subscribe();
+    paypal.set(s.providerSubscriptionId, { freeTrial: false });
+    await change("scale");
+    assert.equal(paypal.changeCalls[0].freeTrial, false);
+  });
+
+  test("a plan we no longer sell keeps what was bought", async () => {
+    const s = await subscribe();
+    paypal.set(s.providerSubscriptionId, { product: null });
+    assert.deepEqual((await billing.refreshPlan("s1"))?.items, ["grow"]);
+  });
+
+  test("refuses the same plan, an unpaid one and no plan", async () => {
+    await assert.rejects(change("scale"), code("not_found"));
+    const s = await subscribe();
+    await assert.rejects(change("grow"), code("already_on_plan"));
+    paypal.set(s.providerSubscriptionId, { status: "past_due" });
+    await assert.rejects(change("scale"), code("plan_not_active"));
+    assert.deepEqual(paypal.changeCalls, []);
+  });
+});
+
+test("billing details can only be changed on your own subscription", async () => {
+  const s = await subscribe();
+  const details = { fullName: "B", country: "GB", postalCode: null };
+  await assert.rejects(
+    billing.updateCustomerDetails({ signupId: "s2", id: s.id, details }),
+    code("not_found"),
+  );
+  await billing.updateCustomerDetails({ signupId: "s1", id: s.id, details });
+  assert.equal(store.rows[0].fullName, "B");
+  assert.equal(store.rows[0].email, "a@example.com");
+});

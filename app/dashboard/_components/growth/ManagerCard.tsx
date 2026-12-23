@@ -1,71 +1,151 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { Mail, Star } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { rateManager } from "../../(app)/actions";
+import { useId, useState, useTransition } from "react";
+import { Loader2, Mail, MessageSquare, X } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { showSuccessToast } from "@/components/custom/Toaster/SuccessToast";
+import { sendManagerFeedback } from "../../(app)/actions";
 import { formatDate } from "../../lib/format";
 import { supportMailto } from "../../lib/support";
 import type { GrowthManager } from "../../lib/types";
 
-const WORDS = ["", "Poor", "Fair", "Good", "Great", "Excellent"];
+const MAX_COMMENT = 1000;
 
-export default function ManagerCard({
+/** The popup for writing feedback about the Brand Manager. */
+function FeedbackDialog({
   manager,
-  rating: savedRating,
-  username,
+  initialComment,
+  onClose,
+  onSaved,
 }: {
-  manager: GrowthManager;
-  rating: number | null;
-  username: string | null;
+  manager: string;
+  initialComment: string;
+  onClose: () => void;
+  onSaved: (comment: string) => void;
 }) {
-  const [rating, setRating] = useState(savedRating ?? 0);
-  const [hover, setHover] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [comment, setComment] = useState(initialComment);
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const starsRef = useRef<HTMLDivElement>(null);
-  const shown = hover || rating;
-  const since = formatDate(manager.managingSince);
+  const commentId = useId();
+  const empty = !comment.trim();
 
-  const rate = (value: number) => {
-    const previous = rating;
-    setRating(value);
-    setHover(0);
-    setFailed(false);
-
-    // Little pop on the stars up to the one clicked.
-    const stars = starsRef.current?.querySelectorAll("[data-star]");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (stars && !still) {
-      Array.from(stars)
-        .slice(0, value)
-        .forEach((star, i) =>
-          star.animate(
-            [{ transform: "scale(0.7)" }, { transform: "scale(1)" }],
-            {
-              duration: 350,
-              delay: i * 45,
-              easing: "cubic-bezier(0.215, 0.61, 0.355, 1)",
-            },
-          ),
-        );
-    }
-
+  const send = () => {
+    if (empty || pending) return;
+    setError(null);
     startTransition(async () => {
-      const res = await rateManager(value).catch(() => ({ ok: false }));
-      if (res.ok) return;
-      setRating(previous);
-      setFailed(true);
+      const res = await sendManagerFeedback(comment).catch(() => null);
+      if (!res?.ok) {
+        setError(
+          res?.message ?? "Your feedback wasn't saved. Please try again.",
+        );
+        return;
+      }
+      onSaved(comment.trim());
+      showSuccessToast({
+        title: "Thanks for your feedback",
+        description: `We've saved your feedback on ${manager}.`,
+      });
+      onClose();
     });
   };
 
-  const message = hover
-    ? WORDS[hover]
-    : failed
-      ? "Your rating wasn't saved. Please try again."
-      : rating
-        ? `You rated ${manager.name} ${rating}/5 · ${WORDS[rating]}`
-        : `Tap a star to rate ${manager.name}`;
+  return (
+    <Dialog.Root open onOpenChange={(open) => !open && !pending && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/45 motion-safe:animate-in motion-safe:fade-in" />
+        <Dialog.Content
+          data-lenis-prevent
+          className="fixed inset-x-0 bottom-0 z-50 max-h-[calc(100dvh-24px)] overflow-y-auto rounded-t-2xl bg-white text-ink shadow-[0_30px_80px_-20px_rgb(34_31_27/0.45)] outline-none motion-safe:animate-in motion-safe:fade-in sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[min(440px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+            className="px-6 pb-6 pt-6"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <Dialog.Title className="text-xl font-bold leading-tight tracking-[-0.03em]">
+                  Feedback for {manager}
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 text-sm text-secondary">
+                  Tell us what&rsquo;s going well, or what {manager} could do
+                  better. It goes to our team.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close
+                disabled={pending}
+                aria-label="Close"
+                className="-mr-2 -mt-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-secondary outline-none transition-colors duration-150 hover:bg-subtle-bg hover:text-ink focus-visible:ring-2 focus-visible:ring-action"
+              >
+                <X size={20} aria-hidden />
+              </Dialog.Close>
+            </div>
+
+            <label htmlFor={commentId} className="sr-only">
+              Your feedback
+            </label>
+            <textarea
+              id={commentId}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              maxLength={MAX_COMMENT}
+              rows={5}
+              autoFocus
+              placeholder="Write your feedback…"
+              className="mt-5 block w-full resize-none rounded-xl border border-border bg-white px-3.5 py-3 text-sm leading-relaxed text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted hover:border-border-strong focus:border-action focus:ring-3 focus:ring-action/15"
+            />
+            {comment.length > MAX_COMMENT - 200 && (
+              <p className="mt-1 text-right text-xs tabular-nums text-secondary">
+                {comment.length}/{MAX_COMMENT}
+              </p>
+            )}
+
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-danger-ink">
+                {error}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <Dialog.Close
+                type="button"
+                disabled={pending}
+                className="h-11 cursor-pointer rounded-full px-4 text-sm font-semibold text-secondary outline-none transition-colors duration-150 hover:bg-subtle-bg hover:text-ink focus-visible:ring-2 focus-visible:ring-action"
+              >
+                Cancel
+              </Dialog.Close>
+              <button
+                type="submit"
+                disabled={empty || pending}
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-action px-5 text-sm font-semibold text-white outline-none transition-colors duration-150 hover:bg-action-hover focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50"
+              >
+                {pending && (
+                  <Loader2 size={16} className="animate-spin" aria-hidden />
+                )}
+                {pending ? "Sending…" : "Send feedback"}
+              </button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export default function ManagerCard({
+  manager,
+  comment: savedComment,
+  username,
+}: {
+  manager: GrowthManager;
+  comment: string | null;
+  username: string | null;
+}) {
+  const [comment, setComment] = useState(savedComment ?? "");
+  const [open, setOpen] = useState(false);
+  const since = formatDate(manager.managingSince);
 
   return (
     <section
@@ -110,54 +190,24 @@ export default function ManagerCard({
           Email {manager.name}
         </a>
 
-        <div className="mt-3.5 flex items-center justify-between gap-1 rounded-full border border-border py-1 pl-3.5 pr-2">
-          <span className="whitespace-nowrap text-[13px] font-bold tracking-[-0.028em] text-ink">
-            How&rsquo;s {manager.name} doing?
-          </span>
-          <div
-            ref={starsRef}
-            className="flex"
-            onMouseLeave={() => setHover(0)}
-            role="radiogroup"
-            aria-label={`Rate ${manager.name} from 1 to 5 stars`}
-          >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={rating === n}
-                aria-label={`${n} star${n > 1 ? "s" : ""}, ${WORDS[n]}`}
-                disabled={pending}
-                onMouseEnter={() => setHover(n)}
-                onClick={() => rate(n)}
-                className="grid h-8 w-[26px] cursor-pointer place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-action disabled:cursor-wait"
-              >
-                <Star
-                  data-star
-                  size={18}
-                  strokeWidth={1.5}
-                  className={cn(
-                    "transition-colors duration-150",
-                    n <= shown
-                      ? "fill-action text-action"
-                      : "fill-border text-muted",
-                  )}
-                />
-              </button>
-            ))}
-          </div>
-        </div>
-        <p
-          aria-live="polite"
-          className={cn(
-            "min-h-[18px] px-1 pt-1.5 text-xs",
-            failed && !hover ? "text-danger-ink" : "text-secondary",
-          )}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-2.5 flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border text-[13px] font-semibold text-ink outline-none transition-colors duration-150 hover:border-border-strong hover:bg-subtle-bg focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2"
         >
-          {message}
-        </p>
+          <MessageSquare size={16} aria-hidden />
+          {comment ? "Edit your feedback" : `Give feedback on ${manager.name}`}
+        </button>
       </div>
+
+      {open && (
+        <FeedbackDialog
+          manager={manager.name}
+          initialComment={comment}
+          onClose={() => setOpen(false)}
+          onSaved={setComment}
+        />
+      )}
     </section>
   );
 }
