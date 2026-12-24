@@ -9,6 +9,10 @@ export const startCheckoutSchema = z.object({
   fullName: text(200),
   country: text(2),
   postalCode: text(20),
+  addressLine1: text(200),
+  addressLine2: text(200),
+  city: text(120),
+  state: text(120),
   /** Whether the page promised free days. Refused if that's not what they get. */
   freeTrial: z.boolean().optional(),
 });

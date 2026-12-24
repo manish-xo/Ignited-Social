@@ -7,6 +7,10 @@ import { getDashboardUser } from "../../lib/session";
 
 const detailsSchema = z.object({
   name: z.string().trim().min(1, "Enter the billing name.").max(120),
+  addressLine1: z.string().trim().max(200, "That address is too long."),
+  addressLine2: z.string().trim().max(200, "That address is too long."),
+  city: z.string().trim().max(120, "That city name is too long."),
+  state: z.string().trim().max(120, "That state name is too long."),
   country: z
     .string()
     .trim()
@@ -19,7 +23,7 @@ const detailsSchema = z.object({
 });
 
 /**
- * The billing name, country and ZIP shown on Billing and printed on receipts,
+ * The billing name and address shown on Billing and printed on receipts,
  * for the account being viewed. PayPal keeps its own copy; this doesn't
  * change the payment method.
  */
@@ -38,13 +42,18 @@ export async function updateBillingDetails(
     };
   }
 
-  const { name, country, postalCode } = parsed.data;
+  const { name, addressLine1, addressLine2, city, state, country, postalCode } =
+    parsed.data;
   try {
     await billing.updateCustomerDetails({
       signupId,
       id: subscription.id,
       details: {
         fullName: name,
+        addressLine1: addressLine1 || null,
+        addressLine2: addressLine2 || null,
+        city: city || null,
+        state: state || null,
         country,
         postalCode: postalCode.toUpperCase() || null,
       },

@@ -2,25 +2,14 @@ import { Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "../../lib/format";
 import type { BillingPageData, SubscriptionLine } from "../../lib/types";
-import { BillingCard, money } from "./parts";
+import { StatusChip } from "../ui";
+import { PanelHeading, money } from "./parts";
 
-const short = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+export const th =
+  "border-b border-border pb-2.5 text-left text-xs font-semibold text-muted";
+export const td = "border-b border-hairline py-3.5 align-middle";
 
-const addMonth = (iso: string) => {
-  const d = new Date(iso);
-  d.setUTCMonth(d.getUTCMonth() + 1);
-  return d.toISOString();
-};
-
-const th =
-  "pb-2.5 pr-3 text-left text-[11px] font-semibold uppercase tracking-[0.07em] text-secondary";
-
-/** The next charge, then a PDF for every paid payment. */
+/** A PDF for every paid payment, newest first. */
 export default function InvoicesCard({
   data,
   main,
@@ -31,69 +20,58 @@ export default function InvoicesCard({
   /** Preview page: no PDFs to download. */
   demo?: boolean;
 }) {
-  const upcoming =
-    main?.status === "ACTIVE" && !main.problem && main.nextBillingDate
-      ? {
-          amount: data.monthlyTotal,
-          date: main.nextBillingDate,
-          period: `${short(main.nextBillingDate)} – ${short(addMonth(main.nextBillingDate))}`,
-        }
-      : null;
-
   return (
-    <BillingCard id="invoices-title" title="Invoices">
-      {upcoming && (
-        <div className="mt-3 rounded-2xl border border-dashed border-action/45 bg-action-tint-bg px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-action-active">
-            Upcoming invoice
-          </p>
-          <p className="mt-1 text-[17px] font-bold tracking-[-0.02em] text-ink">
-            {money(upcoming.amount)} on {formatDate(upcoming.date)}
-          </p>
-          <p className="mt-0.5 text-[13px] text-secondary">
-            {data.plan?.name ?? "Plan"} · {upcoming.period}
-          </p>
-        </div>
-      )}
+    <>
+      <PanelHeading id="invoices-title" title="Invoices" className="mb-5" />
 
       {data.invoices.length === 0 ? (
-        <p className="mt-4 rounded-2xl bg-subtle-bg p-5 text-sm text-secondary">
+        <p className="rounded-2xl bg-subtle-bg p-5 text-sm text-secondary">
           {main?.inTrial
             ? "No invoices yet. Your first one appears here after the free trial's first payment."
             : "No invoices yet. Each payment's invoice appears here once PayPal processes it."}
         </p>
       ) : (
-        <table className="mt-4 w-full border-collapse text-sm">
+        <table className="w-full border-collapse text-sm [&_tr:last-child>td]:border-0">
           <thead>
-            <tr className="border-b border-hairline">
-              <th className={th}>Invoice</th>
-              <th className={cn(th, "max-sm:hidden")}>Date</th>
-              <th className={th}>Amount</th>
-              <th className={cn(th, "pr-0")}>
+            <tr>
+              <th scope="col" className={th}>
+                Date
+              </th>
+              <th scope="col" className={cn(th, "max-sm:hidden")}>
+                Plan
+              </th>
+              <th scope="col" className={th}>
+                Amount
+              </th>
+              <th scope="col" className={th}>
+                Status
+              </th>
+              <th scope="col" className={cn(th, "text-right")}>
                 <span className="sr-only">Download</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {data.invoices.map((inv) => (
-              <tr
-                key={inv.id}
-                className="border-b border-hairline last:border-0"
-              >
-                <td className="py-2.5 pr-3">
-                  <p className="font-semibold text-ink">{inv.number}</p>
-                  <p className="text-xs text-secondary">
-                    {inv.description}
-                    <span className="sm:hidden"> · {formatDate(inv.date)}</span>
+              <tr key={inv.id}>
+                <td className={cn(td, "pr-3")}>
+                  <p className="font-semibold text-ink">
+                    {formatDate(inv.date)}
                   </p>
+                  <p className="text-xs text-muted">{inv.number}</p>
                 </td>
-                <td className="py-2.5 pr-3 text-secondary max-sm:hidden">
-                  {formatDate(inv.date)}
+                <td className={cn(td, "pr-3 text-secondary max-sm:hidden")}>
+                  {inv.description}
                 </td>
-                <td className="py-2.5 pr-3 font-semibold tabular-nums text-ink">
+                <td
+                  className={cn(td, "pr-3 font-semibold tabular-nums text-ink")}
+                >
                   {money(inv.amount, inv.currency)}
                 </td>
-                <td className="py-2.5 text-right">
+                <td className={cn(td, "pr-3")}>
+                  <StatusChip status="paid" className="text-xs" />
+                </td>
+                <td className={cn(td, "text-right")}>
                   <a
                     href={
                       demo
@@ -105,13 +83,15 @@ export default function InvoicesCard({
                     }
                     aria-disabled={demo || undefined}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-lg bg-action-tint-bg px-2.5 text-xs font-semibold text-action-active outline-none transition-colors duration-150 hover:bg-action-tint focus-visible:ring-2 focus-visible:ring-action",
+                      "inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-action-tint-bg px-2.5 text-[13px] font-semibold text-action-hover outline-none transition-colors duration-150 hover:bg-action-tint focus-visible:ring-2 focus-visible:ring-action",
                       demo && "pointer-events-none opacity-60",
                     )}
                   >
-                    <Download size={13} aria-hidden />
+                    <Download size={14} aria-hidden />
                     PDF
-                    <span className="sr-only">for invoice {inv.number}</span>
+                    <span className="sr-only">
+                      for invoice {inv.number}, {formatDate(inv.date)}
+                    </span>
                   </a>
                 </td>
               </tr>
@@ -119,6 +99,6 @@ export default function InvoicesCard({
           </tbody>
         </table>
       )}
-    </BillingCard>
+    </>
   );
 }

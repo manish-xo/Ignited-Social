@@ -116,9 +116,15 @@ export async function GET(
   const billedTo = [
     data.billing.name,
     data.billing.email,
-    [countryName(data.billing.country), data.billing.postalCode]
+    data.billing.addressLine1,
+    data.billing.addressLine2,
+    [
+      [data.billing.city, data.billing.state].filter(Boolean).join(", "),
+      data.billing.postalCode,
+    ]
       .filter(Boolean)
       .join(" "),
+    countryName(data.billing.country),
   ].filter((v): v is string => !!v);
   const details: [string, string][] = [
     ["Invoice number", invoice.number],

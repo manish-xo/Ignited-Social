@@ -123,6 +123,10 @@ export async function startNewAccount(
         fullName: current?.fullName ?? null,
         country: current?.country ?? null,
         postalCode: current?.postalCode ?? null,
+        addressLine1: current?.addressLine1 ?? null,
+        addressLine2: current?.addressLine2 ?? null,
+        city: current?.city ?? null,
+        state: current?.state ?? null,
         instagramUsername: username,
       },
     });

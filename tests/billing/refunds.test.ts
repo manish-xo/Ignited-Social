@@ -32,7 +32,7 @@ beforeEach(async () => {
     product: { kind: "plan", items: ["grow"] },
     freeTrial: true,
     returnUrl: "https://example.com/payment",
-    customer: { email: null, fullName: null, country: null, postalCode: null, instagramUsername: null },
+    customer: { email: null, fullName: null, country: null, postalCode: null, addressLine1: null, addressLine2: null, city: null, state: null, instagramUsername: null },
   });
   paypal.approve(s.providerSubscriptionId);
   await billing.confirmCheckout({ signupId: "s1", provider: "paypal", providerSubscriptionId: s.providerSubscriptionId });

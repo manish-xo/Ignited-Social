@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { signupIdOf } from "@/lib/auth/session";
@@ -8,6 +9,7 @@ import { billing, hasAccess, isRunning } from "@/lib/billing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getPlan } from "@/lib/plans";
 import { getSnapshotSummary } from "@/lib/instagram/growth";
+import { isStoredPicture, savePicture } from "@/lib/instagram/picture";
 import {
   ACTIVE_ACCOUNT_COOKIE,
   listAccounts,
@@ -104,6 +106,11 @@ export const getDashboardUser = cache(async () => {
 
 export async function getShellData(): Promise<DashboardShellData> {
   const u = await getDashboardUser();
+  // Still on Instagram's expiring link: keep our own copy, after the response.
+  const { signupId, instagramUsername } = u;
+  if (signupId && instagramUsername && !isStoredPicture(u.profilePicUrl)) {
+    after(() => savePicture(signupId, instagramUsername));
+  }
   const snapshots = u.instagramUsername
     ? await getSnapshotSummary(u.user.id, u.instagramUsername)
     : { trackingSince: null, todayGain: null };

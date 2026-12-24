@@ -3,7 +3,7 @@ import { beforeEach, describe, test } from "node:test";
 import { hasAccess } from "@/lib/billing/access";
 import { BillingError } from "@/lib/billing/errors";
 import { createBillingService } from "@/lib/billing/service";
-import type { Product, Subscription } from "@/lib/billing/types";
+import type { CustomerDetails, Product, Subscription } from "@/lib/billing/types";
 import { fakeGateway, fakeRepository } from "./fakes";
 
 const NOW = new Date("2026-12-22T12:00:00.000Z");
@@ -11,11 +11,11 @@ const GROW: Product = { kind: "plan", items: ["grow"] };
 const SCALE: Product = { kind: "plan", items: ["scale"] };
 const COMMENTS: Product = { kind: "addon", items: ["targeted-comments"] };
 const DMS: Product = { kind: "addon", items: ["dm-new-followers"] };
-const customer = {
+const customer: CustomerDetails = {
   email: "a@example.com",
   fullName: "A",
   country: "US",
-  postalCode: null,
+  postalCode: null, addressLine1: null, addressLine2: null, city: null, state: null,
   instagramUsername: "a",
 };
 
@@ -66,6 +66,16 @@ describe("startCheckout", () => {
     const first = await start();
     assert.equal((await start()).id, first.id);
     assert.equal(paypal.subscriptions.size, 1);
+  });
+
+  test("starting again keeps the details they changed in the meantime", async () => {
+    const first = await start();
+    const moved = { ...customer, fullName: "A B", addressLine1: "1 Main St", city: "Austin", state: "TX", postalCode: "78701" };
+    const again = await start(GROW, "s1", true, moved);
+    assert.equal(again.id, first.id);
+    assert.equal(again.fullName, "A B");
+    assert.equal(again.addressLine1, "1 Main St");
+    assert.equal((await store.repository.findById(first.id))?.state, "TX");
   });
 
   test("a checkout from before a price change isn't reused", async () => {

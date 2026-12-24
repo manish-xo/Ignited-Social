@@ -22,7 +22,17 @@ export const POST = async (req: NextRequest) => {
   if (!parsed.success) {
     return NextResponse.json({ message: "Invalid request" }, { status: 400 });
   }
-  const { kind, items, fullName, country, postalCode } = parsed.data;
+  const {
+    kind,
+    items,
+    fullName,
+    country,
+    postalCode,
+    addressLine1,
+    addressLine2,
+    city,
+    state,
+  } = parsed.data;
   const freeTrial = parsed.data.freeTrial ?? kind === "plan";
 
   const flow = await readFlow(req);
@@ -39,8 +49,12 @@ export const POST = async (req: NextRequest) => {
       customer: {
         email: flow.email.toLowerCase(),
         fullName: fullName || null,
-        country: country || null,
-        postalCode: postalCode || null,
+        country: country?.toUpperCase() || null,
+        postalCode: postalCode?.toUpperCase() || null,
+        addressLine1: addressLine1 || null,
+        addressLine2: addressLine2 || null,
+        city: city || null,
+        state: state || null,
         instagramUsername: flow.username || null,
       },
     });

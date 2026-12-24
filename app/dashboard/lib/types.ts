@@ -132,6 +132,10 @@ export interface Payment {
 export interface BillingDetails {
   name: string | null;
   email: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
   country: string | null;
   postalCode: string | null;
 }

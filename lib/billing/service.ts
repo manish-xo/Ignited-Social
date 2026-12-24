@@ -33,8 +33,34 @@ const NO_DETAILS: CustomerDetails = {
   fullName: null,
   country: null,
   postalCode: null,
+  addressLine1: null,
+  addressLine2: null,
+  city: null,
+  state: null,
   instagramUsername: null,
 };
+
+/** The billing details a customer can change after checkout. */
+type EditableDetails = Pick<
+  CustomerDetails,
+  | "fullName"
+  | "country"
+  | "postalCode"
+  | "addressLine1"
+  | "addressLine2"
+  | "city"
+  | "state"
+>;
+
+const editableDetails = (c: CustomerDetails): EditableDetails => ({
+  fullName: c.fullName,
+  country: c.country,
+  postalCode: c.postalCode,
+  addressLine1: c.addressLine1,
+  addressLine2: c.addressLine2,
+  city: c.city,
+  state: c.state,
+});
 
 export const isRunning = (s: Subscription) =>
   s.status === "active" || s.status === "past_due";
@@ -248,7 +274,11 @@ export function createBillingService({
         remote.freeTrial === freeTrial &&
         pending.provider === gateway.provider &&
         sameItems(remote.product, product);
-      if (reusable) return pending;
+      // Same checkout, but the details may have changed since (e.g. they
+      // closed PayPal, fixed the address and tried again).
+      if (reusable) {
+        return repository.update(pending.id, editableDetails(customer));
+      }
       await expire(pending);
     }
 
@@ -533,7 +563,8 @@ export function createBillingService({
   async function updateCustomerDetails(input: {
     signupId: string;
     id: string;
-    details: Pick<CustomerDetails, "fullName" | "country" | "postalCode">;
+    /** Only the fields given change. */
+    details: Partial<EditableDetails>;
   }): Promise<void> {
     const owned = await repository.listBySignup(input.signupId);
     if (!owned.some((s) => s.id === input.id)) {

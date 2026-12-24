@@ -9,6 +9,7 @@ import InvoicesCard from "./InvoicesCard";
 import PaymentHistoryCard from "./PaymentHistoryCard";
 import OffersCard from "./OffersCard";
 import { CancelProvider } from "./CancelSubscriptions";
+import BillingTabs, { type BillingTab } from "./BillingTabs";
 
 /**
  * The Billing page layout. Used by the real dashboard page and by the
@@ -31,16 +32,65 @@ export default function BillingView({
   const demo = !!onDemoCancel;
   const main = data.subscriptions.find((s) => s.kind === "plan");
 
+  const tabs: BillingTab[] = [
+    {
+      id: "subscription",
+      label: "Subscription",
+      content: (
+        <SubscriptionCard
+          data={data}
+          main={main}
+          username={instagramUsername}
+        />
+      ),
+    },
+    ...(data.plan
+      ? [
+          {
+            id: "plans",
+            label: "Plans",
+            content: (
+              <PlansCard
+                current={data.plan.slug}
+                canChange={data.canChangePlan}
+                nextBillingDate={main?.nextBillingDate ?? null}
+                demo={demo}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "details",
+      label: "Billing details",
+      content: <BillingDetailsCard billing={data.billing} demo={demo} />,
+    },
+    {
+      id: "invoices",
+      label: "Invoices",
+      content: (
+        <>
+          <InvoicesCard data={data} main={main} demo={demo} />
+          <PaymentHistoryCard
+            payments={data.payments}
+            paypalReachable={data.paypalReachable}
+          />
+        </>
+      ),
+    },
+  ];
+
   return (
-    // Lets the Subscription card's "Cancel" open the cancel picker.
+    // Lets the Subscription tab's "Cancel" open the cancel picker.
     <CancelProvider
       subscriptions={data.subscriptions}
       asOf={data.asOf}
       demo={onDemoCancel}
     >
-      <div className="grid min-w-0 gap-4">
+      <div className="flex w-full min-w-0 max-w-[960px] flex-col gap-4">
         {header}
 
+        {/* A failed payment matters more than whichever tab is open. */}
         {data.subscriptions
           .filter((s) => s.problem)
           .map((s) => (
@@ -52,31 +102,7 @@ export default function BillingView({
             />
           ))}
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-          <BillingDetailsCard billing={data.billing} demo={demo} />
-          <SubscriptionCard
-            data={data}
-            main={main}
-            username={instagramUsername}
-          />
-        </div>
-
-        {data.plan && (
-          <PlansCard
-            current={data.plan.slug}
-            canChange={data.canChangePlan}
-            nextBillingDate={main?.nextBillingDate ?? null}
-            demo={demo}
-          />
-        )}
-
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <InvoicesCard data={data} main={main} demo={demo} />
-          <PaymentHistoryCard
-            payments={data.payments}
-            paypalReachable={data.paypalReachable}
-          />
-        </div>
+        <BillingTabs tabs={tabs} />
 
         {/* Add-ons are switched off for now (lib/flow/config). */}
         {UPSELL_AND_ADDONS_ENABLED && data.offers.length > 0 && (

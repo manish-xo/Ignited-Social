@@ -24,9 +24,15 @@ import {
 import { getPlan } from "@/lib/plans";
 import { UPSELL_OFFERS } from "@/lib/upsells";
 import { ADDON_OFFERS } from "@/app/Addons/lib/addons";
+import {
+  paypalAddress,
+  paypalName,
+  type PayPalSubscriber,
+} from "@/lib/paypal/address";
 import { getDashboardUser } from "./session";
 import { displayStatus } from "./status";
 import type {
+  BillingDetails,
   BillingPageData,
   Invoice,
   OfferCard,
@@ -46,15 +52,39 @@ interface PayPalSubscription {
   status?: string;
   plan_id?: string;
   start_time?: string;
-  subscriber?: {
-    email_address?: string;
-    name?: { given_name?: string; surname?: string };
-    shipping_address?: {
-      address?: { country_code?: string; postal_code?: string };
-    };
-  };
+  subscriber?: PayPalSubscriber;
   billing_info?: PayPalBillingInfo & {
     cycle_executions?: { tenure_type: string }[];
+  };
+}
+
+/**
+ * Who the account is billed to. The saved address wins; until one is saved,
+ * the address the customer gave in the PayPal checkout is shown.
+ */
+function billingDetails(
+  saved: Subscription | null,
+  subscriber: PayPalSubscriber | undefined,
+  name: string | null,
+  email: string | null,
+): BillingDetails {
+  // What they typed on our payment page (or saved on Billing) wins; the
+  // address from the PayPal checkout fills in when there isn't one.
+  const fromPaypal = paypalAddress(subscriber);
+  const hasSaved = !!(saved?.addressLine1 || saved?.city);
+  return {
+    name: saved?.fullName || paypalName(subscriber) || name || null,
+    email: subscriber?.email_address ?? saved?.email ?? email,
+    addressLine1: hasSaved
+      ? saved?.addressLine1 || null
+      : fromPaypal.address_line1,
+    addressLine2: hasSaved
+      ? saved?.addressLine2 || null
+      : fromPaypal.address_line2,
+    city: hasSaved ? saved?.city || null : fromPaypal.city,
+    state: hasSaved ? saved?.state || null : fromPaypal.state,
+    country: saved?.country || fromPaypal.country,
+    postalCode: saved?.postalCode || fromPaypal.postal_code,
   };
 }
 
@@ -143,7 +173,8 @@ export async function getBillingData(): Promise<BillingPageData> {
   const live = await Promise.all(
     rows.map(async (row) => {
       // Other gateways' subscriptions show what we've stored.
-      if (row.provider !== "paypal") return { row, sub: null, transactions: [] };
+      if (row.provider !== "paypal")
+        return { row, sub: null, transactions: [] };
       const id = row.providerSubscriptionId;
       const hit = cachedSubscription<{
         sub: PayPalSubscription;
@@ -195,7 +226,11 @@ export async function getBillingData(): Promise<BillingPageData> {
   ) {
     const { provider, providerSubscriptionId: id } = mainLive.row;
     plan = getPlan(paypalProduct.items[0]);
-    mainLive.row = { ...mainLive.row, items: paypalProduct.items, amount: null };
+    mainLive.row = {
+      ...mainLive.row,
+      items: paypalProduct.items,
+      amount: null,
+    };
     after(async () => {
       try {
         const synced = await billing.syncSubscription(provider, id);
@@ -206,59 +241,61 @@ export async function getBillingData(): Promise<BillingPageData> {
     });
   }
 
-  const subscriptions: SubscriptionLine[] = live.map(({ row, sub, transactions }) => {
-    const status = sub?.status ?? displayStatus(row.status);
-    const lastPaid = sub?.billing_info?.last_payment?.time ?? null;
-    const next = sub?.billing_info?.next_billing_time ?? null;
-    // Without an answer from PayPal, what we last saved.
-    const failing =
-      status === "ACTIVE" || status === "SUSPENDED"
-        ? sub
-          ? paymentProblem(sub.billing_info)
-          : row.status === "past_due" && {
-              owed: 0,
-              currency: row.currency,
-              retryAt: null,
+  const subscriptions: SubscriptionLine[] = live.map(
+    ({ row, sub, transactions }) => {
+      const status = sub?.status ?? displayStatus(row.status);
+      const lastPaid = sub?.billing_info?.last_payment?.time ?? null;
+      const next = sub?.billing_info?.next_billing_time ?? null;
+      // Without an answer from PayPal, what we last saved.
+      const failing =
+        status === "ACTIVE" || status === "SUSPENDED"
+          ? sub
+            ? paymentProblem(sub.billing_info)
+            : row.status === "past_due" && {
+                owed: 0,
+                currency: row.currency,
+                retryAt: null,
+              }
+          : null;
+      const hasTrial = !!sub?.billing_info?.cycle_executions?.some(
+        (cycle) => cycle.tenure_type === "TRIAL",
+      );
+      const periodStart = lastPaid ?? sub?.start_time ?? row.createdAt;
+      return {
+        id: row.id,
+        name: nameOf(row),
+        kind: row.kind,
+        monthlyPrice: priceOf(row),
+        status,
+        nextBillingDate: failing ? failing.retryAt : next,
+        startedAt: sub?.start_time ?? row.createdAt,
+        periodStart,
+        // Once cancelled PayPal drops the next billing date. We keep it when they
+        // cancel with us; failing that, it's a month from the last payment.
+        // While a payment is failing, PayPal's next date isn't paid for.
+        paidUntil:
+          (failing ? null : next) ??
+          row.paidUntil ??
+          (periodStart ? addMonth(periodStart) : null),
+        problem: failing
+          ? {
+              ...failing,
+              accessUntil:
+                row.kind === "plan"
+                  ? accessUntil({ ...row, status: "past_due" })
+                  : null,
             }
-        : null;
-    const hasTrial = !!sub?.billing_info?.cycle_executions?.some(
-      (cycle) => cycle.tenure_type === "TRIAL",
-    );
-    const periodStart = lastPaid ?? sub?.start_time ?? row.createdAt;
-    return {
-      id: row.id,
-      name: nameOf(row),
-      kind: row.kind,
-      monthlyPrice: priceOf(row),
-      status,
-      nextBillingDate: failing ? failing.retryAt : next,
-      startedAt: sub?.start_time ?? row.createdAt,
-      periodStart,
-      // Once cancelled PayPal drops the next billing date. We keep it when they
-      // cancel with us; failing that, it's a month from the last payment.
-      // While a payment is failing, PayPal's next date isn't paid for.
-      paidUntil:
-        (failing ? null : next) ??
-        row.paidUntil ??
-        (periodStart ? addMonth(periodStart) : null),
-      problem: failing
-        ? {
-            ...failing,
-            accessUntil:
-              row.kind === "plan"
-                ? accessUntil({ ...row, status: "past_due" })
-                : null,
-          }
-        : undefined,
-      // Cancelling during the trial doesn't make it a paid period.
-      inTrial:
-        (status === "ACTIVE" || status === "CANCELLED") &&
-        hasTrial &&
-        !lastPaid &&
-        !failing,
-      lastPayment: latestPayment(toPayments(transactions))?.status,
-    };
-  });
+          : undefined,
+        // Cancelling during the trial doesn't make it a paid period.
+        inTrial:
+          (status === "ACTIVE" || status === "CANCELLED") &&
+          hasTrial &&
+          !lastPaid &&
+          !failing,
+        lastPayment: latestPayment(toPayments(transactions))?.status,
+      };
+    },
+  );
 
   const requested = await refundsPromise;
   const payments: Payment[] = live
@@ -373,18 +410,7 @@ export async function getBillingData(): Promise<BillingPageData> {
     subscriptions,
     monthlyTotal: active.reduce((sum, s) => sum + s.monthlyPrice, 0),
     nextBillingDate: nextDates[0] ?? null,
-    billing: {
-      name: subscription?.fullName || name || null,
-      email: mainSub?.subscriber?.email_address ?? subscription?.email ?? email,
-      country:
-        subscription?.country ||
-        mainSub?.subscriber?.shipping_address?.address?.country_code ||
-        null,
-      postalCode:
-        subscription?.postalCode ||
-        mainSub?.subscriber?.shipping_address?.address?.postal_code ||
-        null,
-    },
+    billing: billingDetails(subscription, mainSub?.subscriber, name, email),
     payments,
     invoices,
     paypalReachable,

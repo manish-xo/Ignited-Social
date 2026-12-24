@@ -22,6 +22,11 @@ export interface CustomerDetails {
   fullName: string | null;
   country: string | null;
   postalCode: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  /** A state list's value ("CA", "Haryana") or typed text. */
+  state: string | null;
   instagramUsername: string | null;
 }
 
@@ -66,5 +71,9 @@ export type SubscriptionChanges = Partial<
     | "fullName"
     | "country"
     | "postalCode"
+    | "addressLine1"
+    | "addressLine2"
+    | "city"
+    | "state"
   >
 >;

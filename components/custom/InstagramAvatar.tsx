@@ -12,11 +12,16 @@ interface InstagramAvatarProps {
   fallbackClassName?: string;
 }
 
-// Encodes the raw Instagram CDN URL to pass safely through our proxy route.
+// Instagram's links go through our proxy route; our own stored copies
+// (Supabase Storage) load directly.
 function getProxiedImageUrl(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
+  if (rawUrl.includes("/storage/v1/object/public/")) return rawUrl;
   return `/api/instagram/image?url=${encodeURIComponent(rawUrl)}`;
 }
+
+// Fresh links found this visit, so a page change doesn't look them up again.
+const found = new Map<string, string>();
 
 // Instagram CDN links expire after a few days, so a picture saved at signup
 // can 404 later. Look the account up again for a fresh link.
@@ -25,9 +30,16 @@ const lookups = new Map<string, Promise<string | null>>();
 
 function fetchFreshPicture(username: string): Promise<string | null> {
   const key = username.toLowerCase();
+  const known = found.get(key);
+  if (known) return Promise.resolve(known);
   const pending = lookups.get(key);
   if (pending) return pending;
-  const lookup = lookUpPicture(username).finally(() => lookups.delete(key));
+  const lookup = lookUpPicture(username)
+    .then((url) => {
+      if (url) found.set(key, url);
+      return url;
+    })
+    .finally(() => lookups.delete(key));
   lookups.set(key, lookup);
   return lookup;
 }
@@ -37,8 +49,9 @@ async function lookUpPicture(username: string): Promise<string | null> {
     const { data } = await axios.get("/api/instagram/search", {
       params: { type: "account", q: username },
     });
-    const match = (data.data as { username: string; profilePicUrl: string }[])
-      ?.find((a) => a.username.toLowerCase() === username.toLowerCase());
+    const match = (
+      data.data as { username: string; profilePicUrl: string }[]
+    )?.find((a) => a.username.toLowerCase() === username.toLowerCase());
     return match?.profilePicUrl ?? null;
   } catch {
     return null;

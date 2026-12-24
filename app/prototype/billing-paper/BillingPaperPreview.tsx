@@ -51,6 +51,10 @@ const START: BillingPageData = {
   billing: {
     name: "Alex Morgan",
     email: "alex@example.com",
+    addressLine1: "350 Fifth Avenue",
+    addressLine2: null,
+    city: "New York",
+    state: "NY",
     country: "US",
     postalCode: "10001",
   },

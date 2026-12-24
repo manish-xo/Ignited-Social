@@ -10,6 +10,11 @@ interface StartInput {
   items: string[];
   fullName?: string;
   country?: string;
+  postalCode?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  city?: string;
+  state?: string;
   /** Whether the page promised free days; the server refuses if that's wrong. */
   freeTrial?: boolean;
 }
