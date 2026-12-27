@@ -4,8 +4,17 @@ import { cn } from "@/lib/utils";
 import { formatDate } from "../../lib/format";
 import type { Payment } from "../../lib/types";
 import { StatusChip } from "../ui";
-import { th, td } from "./InvoicesCard";
-import { PanelHeading, money } from "./parts";
+import {
+  PanelHeading,
+  gtd,
+  gth,
+  gtr,
+  money,
+  table,
+  tableWrap,
+  tbody,
+  thead,
+} from "./parts";
 import RequestRefund from "./RequestRefund";
 
 const hasRefundRow = (p: Payment) =>
@@ -44,83 +53,104 @@ export default function PaymentHistoryCard({
           </p>
         )
       ) : (
-        <table className="w-full border-collapse text-sm [&_tr:last-child>td]:border-0">
-          <thead>
-            <tr>
-              <th scope="col" className={th}>
-                Date
-              </th>
-              <th scope="col" className={th}>
-                Description
-              </th>
-              <th scope="col" className={cn(th, "max-sm:hidden")}>
-                Method
-              </th>
-              <th scope="col" className={th}>
-                Amount
-              </th>
-              <th scope="col" className={cn(th, "text-right")}>
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {payments.map((p) => (
-              <Fragment key={p.id}>
-                <tr
-                  className={cn(
-                    // The line goes under its refund row instead.
-                    hasRefundRow(p) && "[&>td]:border-0 [&>td]:pb-1",
-                  )}
-                >
-                  <td
+        <div className={tableWrap}>
+          <table className={cn(table, "min-w-180")}>
+            <thead className={thead}>
+              <tr>
+                <th scope="col" className={gth}>
+                  Date
+                </th>
+                <th scope="col" className={gth}>
+                  Transaction ID
+                </th>
+                <th scope="col" className={gth}>
+                  Description
+                </th>
+                <th scope="col" className={gth}>
+                  Method
+                </th>
+                <th scope="col" className={cn(gth, "text-right")}>
+                  Amount
+                </th>
+                <th scope="col" className={gth}>
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody className={tbody}>
+              {payments.map((p) => (
+                <Fragment key={p.id}>
+                  <tr
                     className={cn(
-                      td,
-                      "whitespace-nowrap pr-3 font-semibold text-ink",
+                      gtr,
+                      // The line goes under its refund row instead.
+                      hasRefundRow(p) &&
+                        "[&>td]:border-b-0 sm:[&>td]:pb-1.5 max-sm:border-b-0 max-sm:pb-0",
                     )}
                   >
-                    {formatDate(p.date)}
-                  </td>
-                  <td className={cn(td, "pr-3 text-secondary")}>
-                    {p.description}
-                  </td>
-                  <td className={cn(td, "pr-3 text-secondary max-sm:hidden")}>
-                    PayPal
-                  </td>
-                  <td
-                    className={cn(
-                      td,
-                      "pr-3 font-semibold tabular-nums text-ink",
-                    )}
-                  >
-                    {money(p.amount, p.currency)}
-                  </td>
-                  <td className={cn(td, "text-right")}>
-                    <StatusChip status={p.status} className="text-xs" />
-                  </td>
-                </tr>
-                {hasRefundRow(p) && (
-                  <tr>
                     <td
-                      colSpan={5}
-                      className={cn(td, "pb-3 pt-0 text-[13px] text-secondary")}
+                      data-label="Date"
+                      className={cn(gtd, "font-semibold text-ink")}
                     >
-                      {p.status === "pending" ? (
-                        "A refund will be available once the payment is confirmed."
-                      ) : p.refundableSubscriptionId ? (
-                        <RequestRefund
-                          subscriptionId={p.refundableSubscriptionId}
-                        />
-                      ) : (
-                        <>Our answer on your refund: {p.refundNote}</>
+                      {formatDate(p.date)}
+                    </td>
+                    <td
+                      data-label="Transaction ID"
+                      className={cn(
+                        gtd,
+                        "tracking-[0.02em] text-secondary tabular-nums max-sm:break-all",
                       )}
+                    >
+                      {p.id}
+                    </td>
+                    <td
+                      data-label="Description"
+                      className={cn(gtd, "text-secondary")}
+                    >
+                      {p.description}, monthly
+                    </td>
+                    <td data-label="Method" className={cn(gtd, "text-secondary")}>
+                      PayPal
+                    </td>
+                    <td
+                      data-label="Amount"
+                      className={cn(
+                        gtd,
+                        "text-right font-semibold tabular-nums text-ink",
+                      )}
+                    >
+                      {money(p.amount, p.currency)}
+                    </td>
+                    <td data-label="Status" className={gtd}>
+                      <StatusChip status={p.status} className="text-xs" />
                     </td>
                   </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+                  {hasRefundRow(p) && (
+                    <tr className={gtr}>
+                      <td
+                        colSpan={6}
+                        className={cn(
+                          gtd,
+                          "whitespace-normal pt-0 text-[13px] text-secondary max-sm:block max-sm:pb-2 max-sm:text-left max-sm:before:content-none",
+                        )}
+                      >
+                        {p.status === "pending" ? (
+                          "A refund will be available once the payment is confirmed."
+                        ) : p.refundableSubscriptionId ? (
+                          <RequestRefund
+                            subscriptionId={p.refundableSubscriptionId}
+                          />
+                        ) : (
+                          <>Our answer on your refund: {p.refundNote}</>
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

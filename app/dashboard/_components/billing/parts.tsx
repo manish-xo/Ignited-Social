@@ -160,3 +160,49 @@ export const smallButton =
 /** The outlined, low-key version (Cancel). */
 export const quietButton =
   "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-transparent px-3.5 text-[13.5px] font-semibold text-secondary outline-none transition-colors duration-150 hover:border-border-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2";
+
+/*
+ * The bordered tables (Subscriptions, Invoices, Payment history): grey header
+ * row, hairlines between rows. On phones each row stacks into "label  value"
+ * lines, the label taken from the cell's data-label.
+ */
+export const tableWrap =
+  "overflow-x-auto rounded-[14px] border border-border max-sm:overflow-visible";
+export const table =
+  "w-full min-w-160 border-collapse text-sm max-sm:block max-sm:min-w-0 [&>tbody>tr:last-child>td]:border-b-0";
+export const thead = "max-sm:hidden";
+export const gth =
+  "whitespace-nowrap border-b border-border bg-subtle-bg px-4 py-[11px] text-left text-[12.5px] font-bold text-secondary";
+export const tbody = "max-sm:block";
+export const gtr =
+  "sm:[&:hover>td]:bg-[#fcfbfa] max-sm:block max-sm:border-b max-sm:border-hairline max-sm:py-1.5 max-sm:last:border-b-0";
+export const gtd =
+  "whitespace-nowrap border-b border-hairline px-4 py-3.5 align-middle max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:whitespace-normal max-sm:border-b-0 max-sm:px-3.5 max-sm:py-[7px] max-sm:text-right max-sm:before:text-left max-sm:before:font-medium max-sm:before:text-muted max-sm:before:content-[attr(data-label)]";
+/** A cell without a phone label (download links, buttons). */
+export const gtdBare = "max-sm:justify-end max-sm:before:content-none";
+
+/** The ok/wait pills of the tables. */
+export function StatusPill({
+  tone,
+  children,
+}: {
+  tone: "ok" | "wait" | "bad" | "off";
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-semibold",
+        tone === "ok" && "bg-success-bg text-success-ink",
+        tone === "wait" && "bg-action-tint-bg text-action-shadow",
+        tone === "bad" && "bg-danger-bg text-danger-ink",
+        tone === "off" && "bg-subtle-bg text-secondary",
+      )}
+    >
+      {tone === "ok" && (
+        <span aria-hidden className="size-1.5 rounded-full bg-success" />
+      )}
+      {children}
+    </span>
+  );
+}

@@ -159,7 +159,33 @@ export interface Invoice {
   currency: string;
 }
 
+/** One of the customer's Instagram accounts and its plan (Subscription tab). */
+export interface AccountPlan {
+  /** Signup id */
+  id: string;
+  username: string;
+  profilePicUrl: string | null;
+  /** The account the Billing page is showing. */
+  current: boolean;
+  /** Paid for, onboarding not finished yet. */
+  needsSetup: boolean;
+  /** "Scale"; null when it has never had a plan. */
+  planName: string | null;
+  /** PayPal-style status (ACTIVE…); null without a plan. */
+  status: string | null;
+  monthlyPrice: number | null;
+  currency: string;
+  /** The next charge, or once cancelled the day access ends. */
+  nextDate: string | null;
+  /** Nothing charged yet: the next charge is the first one. */
+  inTrial: boolean;
+  /** Running extras on this account, e.g. "Targeted Comments". */
+  extras: string[];
+}
+
 export interface BillingPageData {
+  /** Every Instagram account on this login, the one shown first. */
+  accounts: AccountPlan[];
   plan: {
     slug: "grow" | "scale";
     name: string;

@@ -90,6 +90,9 @@ export function CancelProvider({
   );
 }
 
+/** Opens the picker with `ids` ticked; null outside a CancelProvider. */
+export const useCancel = () => useContext(CancelContext);
+
 /** A "Cancel" link that opens the picker with `ids` already ticked. */
 export function CancelTrigger({
   ids = [],

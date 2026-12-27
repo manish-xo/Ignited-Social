@@ -28,6 +28,7 @@ const line = (
 });
 
 const START: BillingPageData = {
+  accounts: [],
   plan: {
     slug: "scale",
     name: "Scale",
@@ -146,9 +147,95 @@ const PAYMENT_FAILED: BillingPageData = {
   ),
 };
 
+/** The customer's second Instagram account: just a Grow plan. */
+const SECOND: BillingPageData = {
+  ...START,
+  plan: {
+    slug: "grow",
+    name: "Grow",
+    price: 97,
+    features: ["Steady, organic growth", "Estimated 100–300 followers per month"],
+  },
+  subscriptions: [
+    {
+      ...line("I-DEMO-FIT", "Grow plan", "plan", 97),
+      nextBillingDate: "2026-12-02T09:00:00Z",
+      paidUntil: "2026-12-02T09:00:00Z",
+      periodStart: "2026-11-02T09:00:00Z",
+    },
+  ],
+  monthlyTotal: 97,
+  nextBillingDate: "2026-12-02T09:00:00Z",
+  payments: [
+    {
+      id: "T-9",
+      description: "Grow plan",
+      status: "paid",
+      date: "2026-11-02T09:00:00Z",
+      amount: 97,
+      currency: "USD",
+    },
+  ],
+  invoices: [
+    {
+      id: "T-9",
+      number: "INV-0001",
+      description: "Grow plan",
+      date: "2026-11-02T09:00:00Z",
+      amount: 97,
+      currency: "USD",
+    },
+  ],
+};
+
+const HANDLES = { main: "demo_account", fit: "demo.fit" } as const;
+type Handle = keyof typeof HANDLES;
+
+/** Each account's row in the Subscriptions table, from its own data. */
+function accountsOf(
+  showing: Handle,
+  byAccount: Record<Handle, BillingPageData>,
+): BillingPageData["accounts"] {
+  return (Object.keys(HANDLES) as Handle[]).map((h) => {
+    const d = byAccount[h];
+    const plan = d.subscriptions.find((s) => s.kind === "plan");
+    return {
+      id: h,
+      username: HANDLES[h],
+      profilePicUrl: null,
+      current: h === showing,
+      needsSetup: false,
+      planName: d.plan?.name ?? null,
+      status: plan?.status ?? null,
+      monthlyPrice: plan?.monthlyPrice ?? null,
+      currency: "USD",
+      nextDate:
+        plan?.status === "CANCELLED"
+          ? plan.paidUntil
+          : (plan?.nextBillingDate ?? null),
+      inTrial: !!plan?.inTrial,
+      extras: d.subscriptions
+        .filter((s) => s.kind !== "plan" && s.status === "ACTIVE")
+        .map((s) => s.name),
+    };
+  });
+}
+
 /** The real dashboard Billing components with a fake customer, no PayPal. */
 export default function BillingPaperPreview() {
-  const [data, setData] = useState(START);
+  const [showing, setShowing] = useState<Handle>("main");
+  const [byAccount, setByAccount] = useState<Record<Handle, BillingPageData>>(
+    { main: START, fit: SECOND },
+  );
+  const current = byAccount[showing];
+  const data = { ...current, accounts: accountsOf(showing, byAccount) };
+  const setData = (
+    next: BillingPageData | ((d: BillingPageData) => BillingPageData),
+  ) =>
+    setByAccount((all) => ({
+      ...all,
+      [showing]: typeof next === "function" ? next(all[showing]) : next,
+    }));
 
   // What the cancel API does, done locally: the plan takes everything with it.
   const cancel = (ids: string[]) =>
@@ -194,7 +281,10 @@ export default function BillingPaperPreview() {
         </button>
         <button
           type="button"
-          onClick={() => setData(START)}
+          onClick={() => {
+            setShowing("main");
+            setByAccount({ main: START, fit: SECOND });
+          }}
           className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold hover:bg-subtle-bg"
         >
           Reset
@@ -204,8 +294,9 @@ export default function BillingPaperPreview() {
       <div className="grid grid-cols-1 content-start gap-4 xl:has-data-aside:grid-cols-[minmax(0,1fr)_320px]">
         <BillingView
           data={data}
-          instagramUsername="demo_account"
+          instagramUsername={HANDLES[showing]}
           onDemoCancel={cancel}
+          onDemoSwitch={(id) => setShowing(id as Handle)}
         />
       </div>
     </div>

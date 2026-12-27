@@ -4,6 +4,7 @@ import { syncAccount } from "@/lib/accounts";
 import {
   accessUntil,
   billing,
+  isRunning,
   latestPayment,
   refundablePayment,
   refunds,
@@ -32,6 +33,7 @@ import {
 import { getDashboardUser } from "./session";
 import { displayStatus } from "./status";
 import type {
+  AccountPlan,
   BillingDetails,
   BillingPageData,
   Invoice,
@@ -140,9 +142,50 @@ const nameOf = (s: Subscription) => {
     .join(" + ");
 };
 
+/**
+ * The Subscription tab's row for an account other than the one shown: what we
+ * have stored, so the table needs no PayPal calls.
+ */
+function storedAccountPlan(
+  stored: Subscription[],
+): Omit<AccountPlan, "id" | "username" | "profilePicUrl" | "current" | "needsSetup"> {
+  const plans = stored.filter((s) => s.kind === "plan");
+  const plan = plans.find(isRunning) ?? plans[0];
+  if (!plan) {
+    return {
+      planName: null,
+      status: null,
+      monthlyPrice: null,
+      currency: "USD",
+      nextDate: null,
+      inTrial: false,
+      extras: [],
+    };
+  }
+  const status = displayStatus(plan.status);
+  return {
+    planName: getPlan(plan.items[0]).name,
+    status,
+    monthlyPrice: plan.amount ?? getPlan(plan.items[0]).price,
+    currency: plan.currency,
+    nextDate:
+      status === "ACTIVE"
+        ? (plan.nextBillingTime ?? plan.paidUntil)
+        : status === "CANCELLED"
+          ? plan.paidUntil
+          : null,
+    inTrial: status === "ACTIVE" && !plan.lastPaymentAt,
+    extras: stored
+      .filter((s) => s.kind !== "plan" && isRunning(s))
+      .map(nameOf),
+  };
+}
+
 export async function getBillingData(): Promise<BillingPageData> {
   const {
     accounts,
+    signupId,
+    pendingOnboarding,
     subscription,
     subscriptions: all,
     planSlug,
@@ -150,6 +193,19 @@ export async function getBillingData(): Promise<BillingPageData> {
   } = await getDashboardUser();
 
   let plan = planSlug ? getPlan(planSlug) : null;
+
+  // The other accounts' plans, from the database, while PayPal is asked about
+  // this one.
+  const othersPromise = Promise.all(
+    accounts
+      .filter((a) => a.id !== signupId)
+      .map((a) =>
+        billing.listSubscriptions(a.id).catch((error): Subscription[] => {
+          console.error(`Loading subscriptions for ${a.id} failed:`, error);
+          return [];
+        }),
+      ),
+  );
 
   // The main plan first (only the current one), then everything on top of it.
   const rows = [
@@ -396,7 +452,53 @@ export async function getBillingData(): Promise<BillingPageData> {
     })),
   ];
 
+  // Every account for the Subscription tab: this one from PayPal's answer,
+  // the others as stored.
+  const others = await othersPromise;
+  const otherAccounts = accounts.filter((a) => a.id !== signupId);
+  const current = accounts.find((a) => a.id === signupId);
+  const accountRow = (
+    a: (typeof accounts)[number],
+    isCurrent: boolean,
+  ) => ({
+    id: a.id,
+    username: a.instagram_username?.replace(/^@/, "") ?? "",
+    profilePicUrl: a.instagram_profile_pic || null,
+    current: isCurrent,
+    needsSetup: pendingOnboarding.includes(a.id),
+  });
+  const accountPlans: AccountPlan[] = [
+    ...(current
+      ? [
+          {
+            ...accountRow(current, true),
+            planName: plan?.name ?? null,
+            status: main?.status ?? null,
+            monthlyPrice: main?.monthlyPrice ?? plan?.price ?? null,
+            currency: main?.problem?.currency ?? "USD",
+            nextDate:
+              main?.status === "CANCELLED"
+                ? main.paidUntil
+                : (main?.nextBillingDate ?? null),
+            inTrial: !!main?.inTrial,
+            extras: subscriptions
+              .filter(
+                (s) =>
+                  s.kind !== "plan" &&
+                  (s.status === "ACTIVE" || s.status === "SUSPENDED"),
+              )
+              .map((s) => s.name),
+          },
+        ]
+      : []),
+    ...otherAccounts.map((a, i) => ({
+      ...accountRow(a, false),
+      ...storedAccountPlan(others[i]),
+    })),
+  ];
+
   return {
+    accounts: accountPlans,
     plan: plan
       ? {
           slug: plan.slug,

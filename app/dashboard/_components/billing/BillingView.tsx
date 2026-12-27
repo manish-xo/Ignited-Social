@@ -3,7 +3,7 @@ import { UPSELL_AND_ADDONS_ENABLED } from "@/lib/flow/config";
 import type { BillingPageData } from "../../lib/types";
 import PaymentProblem from "./PaymentProblem";
 import BillingDetailsCard from "./BillingDetailsCard";
-import SubscriptionCard from "./SubscriptionCard";
+import SubscriptionsTable from "./SubscriptionsTable";
 import PlansCard from "./PlansCard";
 import InvoicesCard from "./InvoicesCard";
 import PaymentHistoryCard from "./PaymentHistoryCard";
@@ -21,6 +21,7 @@ export default function BillingView({
   instagramUsername,
   header,
   onDemoCancel,
+  onDemoSwitch,
 }: {
   data: BillingPageData;
   instagramUsername: string | null;
@@ -28,6 +29,8 @@ export default function BillingView({
   header?: ReactNode;
   /** Preview only: handles cancels instead of PayPal (see CancelProvider). */
   onDemoCancel?: (ids: string[]) => void;
+  /** Preview only: shows another account without the server. */
+  onDemoSwitch?: (id: string) => void;
 }) {
   const demo = !!onDemoCancel;
   const main = data.subscriptions.find((s) => s.kind === "plan");
@@ -37,11 +40,7 @@ export default function BillingView({
       id: "subscription",
       label: "Subscription",
       content: (
-        <SubscriptionCard
-          data={data}
-          main={main}
-          username={instagramUsername}
-        />
+        <SubscriptionsTable data={data} demoSwitch={onDemoSwitch} />
       ),
     },
     ...(data.plan
